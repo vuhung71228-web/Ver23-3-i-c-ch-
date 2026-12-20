@@ -257,7 +257,7 @@ test("spellblade arms on skill cast and empowers the next basic attack once", ()
   )
   assert.ok(
     spellbladeHit > normalHit * 1.25,
-    `Expected Spellblade basic hit (${spellbladeHit}) > normal basic hit (${normalHit})`,
+    `Expected Spellblade basic hit (${spellbladeHit}) > normal basic hit (${normalHit}); baseAtk=${pBase.stats.atk}, procAtk=${pProc.stats.atk}, baseASP=${pBase.stats.asp}, procASP=${pProc.stats.asp}, procInitAtk=${(pProc as any).__initStats?.atk}, procStatuses=${JSON.stringify(pProc.statuses)}, procLogs=${JSON.stringify(sProc.log.filter((entry) => entry.casterUid === pProc.uid || entry.targetUid === eProc.uid).map((entry) => ({ kind: entry.kind, text: entry.text, dmgAmount: entry.dmgAmount, casterUid: entry.casterUid, targetUid: entry.targetUid })))}`,
   )
 })
 
