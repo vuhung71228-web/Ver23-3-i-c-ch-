@@ -2,6 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 
 import { HEROES, HEROES_BY_ID } from "./data/heroes"
+import { SKILLS, checkSkillUnlockCondition } from "./data/skills"
 import {
   aiChooseAction,
   advanceCombatTurn,
@@ -14,24 +15,51 @@ import type { BattleRow, GameState, OwnedHero, Role } from "./types"
 
 const ANCHOR_ORDER = ["h_morgath", "h_ozric", "h_seraphine", "h_kael"] as const
 const STAGES = [
-  { label: "Early", level: 10 },
-  { label: "Mid", level: 35 },
-  { label: "Late", level: 65 },
+  // Skill levels follow a plausible investment path; wins are game-wide unlock progress.
+  { label: "Early", level: 10, skillLevels: [3, 3, 3] as [number, number, number], battlesWon: 0 },
+  { label: "Mid", level: 35, skillLevels: [5, 5, 3] as [number, number, number], battlesWon: 30 },
+  { label: "Late", level: 65, skillLevels: [5, 5, 5] as [number, number, number], battlesWon: 80 },
 ] as const
 const TRIALS_PER_STAGE = 32
 const MAX_TURNS = 260
 
-function makeOwnedHero(templateId: string, uid: string, level: number): OwnedHero {
-  return {
+function makeOwnedHero(
+  templateId: string,
+  uid: string,
+  stage: (typeof STAGES)[number],
+): OwnedHero {
+  const template = HEROES_BY_ID[templateId]
+  const owned: OwnedHero = {
     uid,
     templateId,
-    level,
+    level: stage.level,
     xp: 0,
     heroSkillPoints: 0,
-    skillLevels: [3, 3, 3],
+    skillLevels: [...stage.skillLevels] as [number, number, number],
     equipment: {},
     equipmentInvUid: {},
   }
+  const unlockedBonus = (template.bonusSkills ?? []).filter((bonus) =>
+    checkSkillUnlockCondition(bonus.unlockCondition, owned, stage.battlesWon),
+  )
+  owned.unlockedSkills = unlockedBonus.map((bonus) => bonus.skillId)
+
+  // The game has three equipped slots. Model one deterministic legal loadout:
+  // keep the base skill in each slot unless an unlocked bonus skill has the
+  // same ultimate/non-ultimate type, in which case use the first unlocked bonus.
+  const loadout = [...template.skills] as [string, string, string]
+  for (const bonus of unlockedBonus) {
+    const bonusIsUltimate = Boolean(SKILLS[bonus.skillId]?.ultimate)
+    const slot = bonusIsUltimate ? 2 : loadout.findIndex((id, index) =>
+      index !== 2 && !SKILLS[id]?.ultimate,
+    )
+    if (slot >= 0 && slot <= 2 && (bonusIsUltimate ? slot === 2 : slot !== 2)) {
+      loadout[slot] = bonus.skillId
+    }
+  }
+  owned.equippedSkillIds = loadout
+  owned.bonusSkillLevels = Object.fromEntries(unlockedBonus.map((bonus) => [bonus.skillId, 3]))
+  return owned
 }
 
 function makeGameState(heroes: OwnedHero[], teamRows: BattleRow[], stage: number): GameState {
@@ -103,10 +131,10 @@ function simulateMirrorMatch(
     const candidateIds = [candidateId, ...anchorIds]
     const referenceIds = [referenceId, ...anchorIds]
     const candidateTeam = candidateIds.map((id, index) =>
-      makeOwnedHero(id, `candidate_${index}_${id}`, level),
+      makeOwnedHero(id, `candidate_${index}_${id}`, STAGES.find((s) => s.level === level)!),
     )
     const referenceTeam = referenceIds.map((id, index) =>
-      makeOwnedHero(id, `reference_${index}_${id}`, level),
+      makeOwnedHero(id, `reference_${index}_${id}`, STAGES.find((s) => s.level === level)!),
     )
     const candidateRows = candidateIds.map(rowFor)
     const referenceRows = referenceIds.map(rowFor)
@@ -288,7 +316,7 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO RARITY-AWARE ROLE SCAN (${totalBattles} battles, 96 per hero) ===`)
-    console.log(`Reference rotates across same role+range+rarity peers first; rarity/range fallbacks are explicitly labeled. Each matchup is side-swapped 12/12 per stage.`)
+    console.log(`Reference rotates across same role+range+rarity peers first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Stage profiles: Early Lv10 [3,3,3]/0 wins; Mid Lv35 [5,5,3]/30 wins; Late Lv65 [5,5,5]/80 wins.`)
     for (const row of sorted) {
       console.log(
         `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
