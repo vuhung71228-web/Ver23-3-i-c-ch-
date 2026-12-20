@@ -12,15 +12,6 @@ import {
 } from "./engine/combat"
 import type { BattleRow, GameState, OwnedHero, Role } from "./types"
 
-const REFERENCE_BY_ROLE: Record<Role, string> = {
-  warrior: "h_borin",
-  tank: "h_otto",
-  mage: "h_mirelle",
-  marksman: "h_lyrra",
-  support: "h_priestess",
-  assassin: "h_zara",
-}
-
 const ANCHOR_ORDER = ["h_morgath", "h_ozric", "h_seraphine", "h_kael"] as const
 const STAGES = [
   { label: "Early", level: 10 },
@@ -189,11 +180,11 @@ test(
     let totalDraws = 0
 
     for (const hero of HEROES) {
-      const referenceId = REFERENCE_BY_ROLE[hero.role]
-      const reference = HEROES_BY_ID[referenceId]
-      assert.ok(reference, `Missing role reference ${referenceId} for ${hero.role}`)
-      assert.equal(reference.role, hero.role, `Role reference ${referenceId} must match ${hero.role}`)
-      assert.equal(reference.range, hero.range, `Role reference ${referenceId} must match ${hero.range}`)
+      // Match both role and range. The roster has a ranged Tank (h_yggdra),
+      // so role-only baselines would compare different attack lanes.
+      const reference = HEROES.find((template) => template.role === hero.role && template.range === hero.range)
+      assert.ok(reference, `Missing role/range reference for ${hero.role}/${hero.range}`)
+      const referenceId = reference.id
 
       const anchorIds = getAnchorIds(hero.role)
       assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
