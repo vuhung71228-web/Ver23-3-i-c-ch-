@@ -15,10 +15,11 @@ import type { BattleRow, GameState, OwnedHero, Role } from "./types"
 
 const ANCHOR_ORDER = ["h_morgath", "h_ozric", "h_seraphine", "h_kael"] as const
 const STAGES = [
-  // Skill levels follow a plausible investment path; wins are game-wide unlock progress.
-  { label: "Early", level: 10, skillLevels: [3, 3, 3] as [number, number, number], battlesWon: 0 },
-  { label: "Mid", level: 35, skillLevels: [5, 5, 3] as [number, number, number], battlesWon: 30 },
-  { label: "Late", level: 65, skillLevels: [5, 5, 5] as [number, number, number], battlesWon: 80 },
+  // Legal skill-point budgets: regular upgrades cost 1, ultimate upgrades cost 2.
+  // Total earned points are floor(level / 5); profiles spend 2, 7, and 12 points.
+  { label: "Early", level: 10, skillLevels: [3, 1, 1] as [number, number, number], battlesWon: 0 },
+  { label: "Mid", level: 35, skillLevels: [4, 3, 2] as [number, number, number], battlesWon: 30 },
+  { label: "Late", level: 65, skillLevels: [5, 5, 3] as [number, number, number], battlesWon: 80 },
 ] as const
 const TRIALS_PER_STAGE = 32
 const MAX_TURNS = 260
@@ -34,11 +35,13 @@ function makeOwnedHero(
     templateId,
     level: stage.level,
     xp: 0,
-    heroSkillPoints: 0,
+    heroSkillPoints: Math.floor(stage.level / 5) -
+      (stage.skillLevels[0] - 1) - (stage.skillLevels[1] - 1) - 2 * (stage.skillLevels[2] - 1),
     skillLevels: [...stage.skillLevels] as [number, number, number],
     equipment: {},
     equipmentInvUid: {},
   }
+  assert.ok(owned.heroSkillPoints >= 0, `Illegal skill-point budget for ${templateId} at Lv.${stage.level}`)
   const unlockedBonus = (template.bonusSkills ?? []).filter((bonus) =>
     checkSkillUnlockCondition(bonus.unlockCondition, owned, stage.battlesWon, template.skills),
   )
@@ -58,7 +61,8 @@ function makeOwnedHero(
     }
   }
   owned.equippedSkillIds = loadout
-  owned.bonusSkillLevels = Object.fromEntries(unlockedBonus.map((bonus) => [bonus.skillId, 3]))
+  // Bonus skills start at level 1; they require additional skill points to upgrade.
+  owned.bonusSkillLevels = Object.fromEntries(unlockedBonus.map((bonus) => [bonus.skillId, 1]))
   return owned
 }
 
@@ -316,7 +320,7 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO RARITY-AWARE ROLE SCAN (${totalBattles} battles, 96 per hero) ===`)
-    console.log(`Reference rotates across same role+range+rarity peers first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Stage profiles: Early Lv10 [3,3,3]/0 wins; Mid Lv35 [5,5,3]/30 wins; Late Lv65 [5,5,5]/80 wins.`)
+    console.log(`Reference rotates across same role+range+rarity peers first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Legal skill-point profiles: Early Lv10 [3,1,1]/0 wins; Mid Lv35 [4,3,2]/30 wins; Late Lv65 [5,5,3]/80 wins. Bonus skills start at Lv1.`)
     for (const row of sorted) {
       console.log(
         `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
