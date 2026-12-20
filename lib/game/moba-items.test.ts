@@ -230,7 +230,10 @@ test("spellblade arms on skill cast and empowers the next basic attack once", ()
   const { state: sBase, player: pBase, enemy: eBase } = makePvpPair({ trinket: "t_swiftcloak" }, {}, "h_calix", "h_otto")
   pBase.stats.crit = 0
   pBase.stats.spd = 80
+  pBase.stats.asp = 100 // Keep this comparison to one deterministic basic hit.
+  pBase.stats.acc = 100
   eBase.stats.spd = 100
+  eBase.stats.eva = 0
   eBase.hpMax = 200000
   eBase.hp = 200000
   performBasicAttack(sBase, pBase, eBase)
@@ -239,7 +242,14 @@ test("spellblade arms on skill cast and empowers the next basic attack once", ()
   const { state: sProc, player: pProc, enemy: eProc } = makePvpPair({ trinket: "t_swiftcloak" }, {}, "h_calix", "h_otto")
   pProc.stats.crit = 0
   pProc.stats.spd = 80
+  pProc.stats.asp = 100 // Match the control; no probabilistic ASP bonus hits.
+  pProc.stats.acc = 100
   eProc.stats.spd = 100
+  eProc.stats.eva = 0
+  assert.ok(
+    pProc.itemPassives.some((passive) => passive.kind === "spellblade" && passive.pct === 0.45),
+    "Expected the equipped trinket to contribute a 45% Spellblade passive",
+  )
   eProc.hpMax = 200000
   eProc.hp = 200000
   performSkill(sProc, pProc, 0, eProc.uid)
@@ -248,8 +258,15 @@ test("spellblade arms on skill cast and empowers the next basic attack once", ()
     "Expected skill cast to arm Spellblade",
   )
 
+  const armedCharge = pProc.statuses.find((status) => status.name === "__spellblade_ready")
+  assert.equal(armedCharge?.value, 0.45, "Spellblade tracker must preserve the configured 45% bonus")
+
   const hpBeforeBasic = eProc.hp
   performBasicAttack(sProc, pProc, eProc)
+  assert.ok(
+    sProc.log.some((entry) => entry.text.includes("kích hoạt Kiếm Phép (+45%)")),
+    "Expected the empowered basic attack to log the 45% Spellblade proc",
+  )
   const spellbladeHit = hpBeforeBasic - eProc.hp
   assert.ok(
     !pProc.statuses.some((s) => s.name === "__spellblade_ready"),
