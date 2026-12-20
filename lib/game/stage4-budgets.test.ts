@@ -64,7 +64,7 @@ test("Stage 4: Support and Mage no longer have Tank-tier excess RES", () => {
 })
 
 test("Stage 4: Secondary stat budgets (SPD/ASP/CDR/CRIT) propagate cleanly into units and cooldowns", () => {
-  const byRole = (role: Role) => HEROES.find(h => h.role === role && !h.isBoss)!
+  const byRole = (role: Role) => HEROES.find(h => h.role === role)!
   const tankS = computeHeroStats(makeOwned(byRole("tank").id), byRole("tank"))
   const supS = computeHeroStats(makeOwned(byRole("support").id), byRole("support"))
   const mageS = computeHeroStats(makeOwned(byRole("mage").id), byRole("mage"))
