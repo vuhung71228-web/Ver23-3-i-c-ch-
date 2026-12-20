@@ -167,7 +167,7 @@ test(
       name: string
       role: Role
       rarity: string
-      referenceId: string
+      referenceIds: string[]
       referenceMatch: string
       winPct: number
       early: number
@@ -185,18 +185,20 @@ test(
       // only one member (currently the ranged Tank), fall back to the same role
       // and explicitly label the comparison as range-mismatched rather than
       // dropping that hero from the 68-hero scan or comparing it with itself.
-      const exactReference = HEROES.find(
+      const exactReferences = HEROES.filter(
         (template) =>
           template.id !== hero.id &&
           template.role === hero.role &&
           template.range === hero.range,
       )
-      const reference =
-        exactReference ??
-        HEROES.find((template) => template.id !== hero.id && template.role === hero.role)
-      assert.ok(reference, `Missing distinct role reference for ${hero.role}`)
-      const referenceId = reference.id
-      const referenceMatch = exactReference ? "same role+range" : "same role only (range fallback)"
+      const referencePool = exactReferences.length > 0
+        ? exactReferences
+        : HEROES.filter((template) => template.id !== hero.id && template.role === hero.role)
+      assert.ok(referencePool.length > 0, `Missing distinct role references for ${hero.role}`)
+      const referenceIds = referencePool.map((template) => template.id)
+      const referenceMatch = exactReferences.length > 0
+        ? "rotating same role+range pool"
+        : "rotating same-role pool (range fallback)"
 
       const anchorIds = getAnchorIds(hero.role)
       assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
@@ -215,7 +217,7 @@ test(
           const swapSides = trial % 2 === 1
           const result = simulateMirrorMatch(
             hero.id,
-            referenceId,
+            referencePool[trial % referencePool.length].id,
             anchorIds,
             stage.level,
             seed,
@@ -241,7 +243,7 @@ test(
         name: hero.name,
         role: hero.role,
         rarity: hero.rarity,
-        referenceId,
+        referenceIds,
         referenceMatch,
         winPct: (totalWins / (STAGES.length * TRIALS_PER_STAGE)) * 100,
         early: stageRates[0],
@@ -254,10 +256,10 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO ROLE-RELATIVE SCAN (${totalBattles} battles, 72 per hero) ===`)
-    console.log(`Reference is a distinct hero with same role+range where possible; singleton cohorts fall back to same role only. Each matchup is side-swapped 12/12 per stage.`)
+    console.log(`Reference rotates across every distinct hero with same role+range; singleton cohorts fall back to all distinct same-role heroes. Each matchup is side-swapped 12/12 per stage.`)
     for (const row of sorted) {
       console.log(
-        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) ref=${row.referenceId} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
+        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
       )
     }
 
