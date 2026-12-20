@@ -57,7 +57,7 @@ test("combat and AI share the same default and explicit skill energy costs", () 
 
   const state = makeState([caster, target])
   performSkill(state, caster, 2, target.uid)
-  assert.equal(caster.energy, 0, "Casting a 100-energy Ultimate must consume the same amount")
+  assert.equal(caster.energy, 3, "The Ultimate spends 100 energy, then gains 3 energy for dealing damage")
   assert.ok(state.log.some((entry) => entry.skillId === ultimate.id), "The Ultimate should execute")
 
   const customCaster = ownedToUnit(makeOwnedHero("h_lyrra", "custom_cost_caster"), "player")
@@ -71,5 +71,5 @@ test("combat and AI share the same default and explicit skill energy costs", () 
   assert.equal(canCastSkill(customCaster, 0).ok, true)
 
   performSkill(makeState([customCaster, customTarget]), customCaster, 0, customTarget.uid)
-  assert.equal(customCaster.energy, 0, "Explicit skill cost should be consumed on cast")
+  assert.equal(customCaster.energy, 3, "The custom 25-energy cost is spent, then 3 energy is gained for damage")
 })
