@@ -13,7 +13,6 @@ import {
 } from "./engine/combat"
 import type { BattleRow, GameState, OwnedHero, Role } from "./types"
 
-const ANCHOR_ORDER = ["h_morgath", "h_ozric", "h_seraphine", "h_kael"] as const
 const STAGES = [
   // Legal skill-point budgets: regular upgrades cost 1, ultimate upgrades cost 2.
   // Total earned points are floor(level / 5); profiles spend 2, 7, and 12 points.
@@ -109,11 +108,23 @@ function rowFor(templateId: string): BattleRow {
 }
 
 function getAnchorIds(role: Role, trial: number): string[] {
-  const eligible = ANCHOR_ORDER.filter((id) => HEROES_BY_ID[id].role !== role)
-  // Rotate complementary anchors across trials to avoid one fixed team shell
-  // deciding the outcome for an entire hero.
-  const offset = trial % eligible.length
-  return [...eligible.slice(offset), ...eligible.slice(0, offset)].slice(0, 3)
+  // Build five non-candidate role pools and rotate both the selected role
+  // combination and the actual hero picked from each pool across trials.
+  const rolePools = [...new Set(HEROES.map((hero) => hero.role))]
+    .filter((candidateRole) => candidateRole !== role)
+    .map((candidateRole) => HEROES.filter((hero) => hero.role === candidateRole))
+
+  assert.ok(rolePools.length >= 3, `Not enough complementary roles for ${role}`)
+  const selectedPoolIndices = [
+    trial % rolePools.length,
+    (trial + 1) % rolePools.length,
+    (trial + 3) % rolePools.length,
+  ]
+  return selectedPoolIndices.map((poolIndex) => {
+    const pool = rolePools[poolIndex]
+    const heroIndex = (Math.floor(trial / rolePools.length) + poolIndex * 3) % pool.length
+    return pool[heroIndex].id
+  })
 }
 
 function simulateMirrorMatch(
@@ -279,6 +290,13 @@ test(
           const swapSides = trial % 2 === 1
           const anchorIds = getAnchorIds(hero.role, trial)
           assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
+          assert.equal(new Set(anchorIds).size, 3, `Anchor heroes must be unique for ${hero.id}`)
+          assert.equal(
+            new Set(anchorIds.map((id) => HEROES_BY_ID[id].role)).size,
+            3,
+            `Anchor roles must be distinct for ${hero.id}`,
+          )
+          assert.ok(anchorIds.every((id) => HEROES_BY_ID[id].role !== hero.role))
           const result = simulateMirrorMatch(
             hero.id,
             referencePool[trial % referencePool.length].id,
