@@ -1133,7 +1133,7 @@ export function ownedToUnit(
     passiveId: tpl.passive,
     orderInnateId: tpl.orderInnate?.id,
     slotIndex: 0,
-    cooldowns: [0, 0, 0],
+    cooldowns: [0, 0, 0] as [number, number, number],
     statuses: [],
     build: tpl.build,
     synergyText: [],
