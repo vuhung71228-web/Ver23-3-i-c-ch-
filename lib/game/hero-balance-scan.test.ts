@@ -18,7 +18,7 @@ const STAGES = [
   { label: "Mid", level: 35 },
   { label: "Late", level: 65 },
 ] as const
-const TRIALS_PER_STAGE = 24
+const TRIALS_PER_STAGE = 32
 const MAX_TURNS = 260
 
 function makeOwnedHero(templateId: string, uid: string, level: number): OwnedHero {
@@ -76,10 +76,12 @@ function rowFor(templateId: string): BattleRow {
   return HEROES_BY_ID[templateId].range === "melee" ? "front" : "back"
 }
 
-function getAnchorIds(role: Role): string[] {
-  return ANCHOR_ORDER
-    .filter((id) => HEROES_BY_ID[id].role !== role)
-    .slice(0, 3)
+function getAnchorIds(role: Role, trial: number): string[] {
+  const eligible = ANCHOR_ORDER.filter((id) => HEROES_BY_ID[id].role !== role)
+  // Rotate complementary anchors across trials to avoid one fixed team shell
+  // deciding the outcome for an entire hero.
+  const offset = trial % eligible.length
+  return [...eligible.slice(offset), ...eligible.slice(0, offset)].slice(0, 3)
 }
 
 function simulateMirrorMatch(
@@ -231,9 +233,6 @@ test(
       }
       const referenceIds = referencePool.map((template) => template.id)
 
-      const anchorIds = getAnchorIds(hero.role)
-      assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
-
       let totalWins = 0
       let totalRounds = 0
       let draws = 0
@@ -244,8 +243,10 @@ test(
         let stageWins = 0
 
         for (let trial = 0; trial < TRIALS_PER_STAGE; trial++) {
-          const seed = 30_000 + stageIndex * 1_000 + trial
+          const seed = 30_000 + stageIndex * 10_000 + trial * 97 + HEROES.indexOf(hero) * 131
           const swapSides = trial % 2 === 1
+          const anchorIds = getAnchorIds(hero.role, trial)
+          assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
           const result = simulateMirrorMatch(
             hero.id,
             referencePool[trial % referencePool.length].id,
@@ -286,7 +287,7 @@ test(
     }
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
-    console.log(`\n=== HERO RARITY-AWARE ROLE SCAN (${totalBattles} battles, 72 per hero) ===`)
+    console.log(`\n=== HERO RARITY-AWARE ROLE SCAN (${totalBattles} battles, 96 per hero) ===`)
     console.log(`Reference rotates across same role+range+rarity peers first; rarity/range fallbacks are explicitly labeled. Each matchup is side-swapped 12/12 per stage.`)
     for (const row of sorted) {
       console.log(
