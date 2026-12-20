@@ -134,7 +134,7 @@ export type Skill = {
   name: string
   description: string
   cooldown: number // turns
-  cost?: number // optional energy cost; absent means the engine default
+  cost?: number // explicit energy cost; defaults to 100 for Ultimates and 0 otherwise
   targeting: SkillTargeting
   targetRule?: "lowestHp" | "highestThreat" | "buffed" | "backline"
   effects: SkillEffect[]
