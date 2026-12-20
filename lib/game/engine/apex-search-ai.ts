@@ -1,6 +1,7 @@
 import type { BattleSide, BattleUnit, CombatState } from "@/lib/game/types"
 import type { FairCombatMemory } from "@/lib/game/engine/tactical-ai-v5"
 import { getLockedTarget } from "@/lib/game/engine/targeting"
+import { getSkillEnergyCost } from "@/lib/game/engine/energy"
 
 /**
  * Apex Search AI — Fair Monte Carlo Rollout Engine (Stockfish/AlphaZero-inspired).
@@ -133,7 +134,7 @@ function pickFastPlayoutAction(state: CombatState, actor: BattleUnit): RolloutAc
   if (woundedAlly) {
     for (let i = 2; i >= 0; i--) {
       const sk = actor.skills[i]
-      if (!sk || actor.cooldowns[i] > 0 || actor.energy < (sk.cost ?? 0)) continue
+      if (!sk || actor.cooldowns[i] > 0 || actor.energy < getSkillEnergyCost(sk)) continue
       if (sk.targeting === "ally" || sk.targeting === "all-allies") {
         const hasHeal = (sk.effects ?? []).some((ef) => ef.heal)
         if (hasHeal) {
@@ -277,7 +278,8 @@ export function evaluateBoardState(
 
     // Energy / Ultimate readiness advantage (rewards conserving Ult when basic achieves the same board)
     const energyRatio = Math.min(1, u.energy / Math.max(1, u.energyMax))
-    const ultReady = u.cooldowns[2] === 0 && u.skills[2] && u.energy >= (u.skills[2].cost ?? 0)
+    const ultSkill = u.skills[2]
+    const ultReady = Boolean(ultSkill?.ultimate && u.cooldowns[2] === 0 && u.energy >= getSkillEnergyCost(ultSkill))
     score += sign * (energyRatio * 18 + (ultReady ? 26 : 0))
   }
 
