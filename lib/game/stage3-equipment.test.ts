@@ -20,10 +20,10 @@ function makeOwned(templateId: string, level = 20, equipment: OwnedHero["equipme
     templateId,
     level,
     xp: 0,
+    heroSkillPoints: 0,
     skillLevels: [1, 1, 1],
     equipment,
-    stars: 1,
-    battlesWon: 0,
+    equipmentInvUid: {},
   }
 }
 
