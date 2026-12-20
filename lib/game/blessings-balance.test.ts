@@ -678,6 +678,67 @@ test("Part 1B: All 30 Pacts execute their exact described mechanics", () => {
     }
   }
 
+  // p_soul_auction: a winning MAG roll must boost magic damage for two turns, not ATK.
+  {
+    markVerified("p_soul_auction")
+    const bearer = makeUnit({
+      uid: "auction_mag",
+      templateId: "h_mirelle",
+      side: "player",
+      atk: 0,
+      mag: 1000,
+      crit: 0,
+      blessingPactId: "p_soul_auction",
+    })
+    const control = makeUnit({
+      uid: "auction_control",
+      templateId: "h_mirelle",
+      side: "player",
+      atk: 0,
+      mag: 1000,
+      crit: 0,
+    })
+    const target = makeUnit({ uid: "auction_target", side: "enemy", hp: 100000, hpMax: 100000, def: 0, res: 0, crit: 0 })
+    const controlTarget = makeUnit({ uid: "auction_control_target", side: "enemy", hp: 100000, hpMax: 100000, def: 0, res: 0, crit: 0 })
+    const st = makeState([bearer, control, target, controlTarget])
+
+    fireHook("onBattleStart", st, bearer)
+    const originalRandom = Math.random
+    const rolls = [0.99, 0.10] // choose MAG (fourth stat), then win (55% chance)
+    try {
+      Math.random = () => rolls.shift() ?? 0.5
+      fireHook("onRoundEnd", st, bearer)
+    } finally {
+      Math.random = originalRandom
+    }
+
+    const magBoost = bearer.statuses.find((status) => status.name === "__mag_up")
+    assert.ok(magBoost, "A winning MAG auction must create the combat engine's magic bonus tracker")
+    assert.equal(magBoost.kind, "__tracker")
+    assert.equal(magBoost.value, 40)
+    assert.equal(magBoost.turns, 2, "The MAG bonus must expire after two bearer turns")
+    assert.ok(
+      !bearer.statuses.some((status) => status.name === "Đấu Giá (MAG)" && status.kind === "atkUp"),
+      "A MAG auction must not be represented as an ATK buff",
+    )
+
+    const hpBeforeBoosted = target.hp
+    const hpBeforeControl = controlTarget.hp
+    Math.random = () => 0.5
+    try {
+      performBasicAttack(st, bearer, target)
+      performBasicAttack(st, control, controlTarget)
+    } finally {
+      Math.random = originalRandom
+    }
+    const boostedDamage = hpBeforeBoosted - target.hp
+    const controlDamage = hpBeforeControl - controlTarget.hp
+    assert.ok(
+      boostedDamage > controlDamage * 1.35,
+      `A +40% MAG auction should increase real magic damage (~1.40x): boosted=${boostedDamage}, control=${controlDamage}`,
+    )
+  }
+
   // 34. p_envy_mark
   {
     markVerified("p_envy_mark")
