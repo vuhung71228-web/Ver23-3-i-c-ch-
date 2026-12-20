@@ -69,7 +69,7 @@ function makeUnit(opts: {
       SKILLS[tpl.skills[2]],
     ],
     skillLevels: [3, 3, 3],
-    passiveId: tpl.passiveId,
+    passiveId: tpl.passive,
     cooldowns: [0, 0, 0],
     statuses: [],
     build: tpl.build,
