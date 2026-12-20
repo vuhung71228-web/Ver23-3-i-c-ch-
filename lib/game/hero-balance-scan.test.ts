@@ -40,7 +40,7 @@ function makeOwnedHero(
     equipmentInvUid: {},
   }
   const unlockedBonus = (template.bonusSkills ?? []).filter((bonus) =>
-    checkSkillUnlockCondition(bonus.unlockCondition, owned, stage.battlesWon),
+    checkSkillUnlockCondition(bonus.unlockCondition, owned, stage.battlesWon, template.skills),
   )
   owned.unlockedSkills = unlockedBonus.map((bonus) => bonus.skillId)
 
