@@ -102,7 +102,7 @@ export function getStatCombatValue(
         total += raw * CORE_WEIGHT[ck]
       } else if (key === "spd") {
         // statMult on spd multiplies base ~100 SPD
-        total += raw * 100 * SECONDARY_VALUE_PER_POINT.spd
+        total += raw * 100 * (SECONDARY_VALUE_PER_POINT.spd ?? 0.008)
       } else {
         // % of base secondary stat (roughly ~15-20 baseline)
         const sk = key as Exclude<StatKey, CoreStatKey>
