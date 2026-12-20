@@ -1349,7 +1349,7 @@ test(
   }, 0)
   const baselineRate = (baselineWins / (STAGES.length * TRIALS_PER_STAGE)) * 100
 
-  type Row = { id: string; name: string; kind: string; tier: number; winPct: number; early: number; mid: number; late: number; avgRounds: number }
+  type Row = { id: string; name: string; kind: string; tier: number; winPct: number; early: number; mid: number; late: number; avgRounds: number; carrierRates: number[][] }
   const rows: Row[] = []
 
   for (let idx = 0; idx < ALL_BLESSINGS_PACTS.length; idx++) {
@@ -1357,8 +1357,11 @@ test(
     let totalWins = 0
     let totalRounds = 0
     const stageRates: number[] = []
+    const carrierRates: number[][] = [[], [], [], []] // Warrior, Tank, Mage, Support; each contains Early/Mid/Late rates.
     for (let si = 0; si < STAGES.length; si++) {
       let sw = 0
+      const carrierWins = [0, 0, 0, 0]
+      const carrierTrials = [0, 0, 0, 0]
       for (let t = 0; t < TRIALS_PER_STAGE; t++) {
         // Pair every entry against the same deterministic random stream, and rotate
         // the carrier across Warrior/Tank/Mage/Support with both side orders balanced.
@@ -1366,11 +1369,18 @@ test(
         const swapSides = t % 2 === 1
         const carrierIndex = Math.floor(t / 2) % 4
         const res = runSingleMirrorBattle(bp.id, STAGES[si].level, seed, swapSides, carrierIndex)
-        if (res.win) sw++
+        carrierTrials[carrierIndex]++
+        if (res.win) {
+          sw++
+          carrierWins[carrierIndex]++
+        }
         totalRounds += res.rounds
       }
       totalWins += sw
       stageRates.push(Math.round((sw / TRIALS_PER_STAGE) * 100))
+      for (let roleIndex = 0; roleIndex < 4; roleIndex++) {
+        carrierRates[roleIndex].push(Math.round((carrierWins[roleIndex] / Math.max(1, carrierTrials[roleIndex])) * 100))
+      }
     }
     const winPct = Math.round((totalWins / (STAGES.length * TRIALS_PER_STAGE)) * 1000) / 10
     rows.push({
@@ -1383,6 +1393,7 @@ test(
       mid: stageRates[1],
       late: stageRates[2],
       avgRounds: Math.round((totalRounds / (STAGES.length * TRIALS_PER_STAGE)) * 10) / 10,
+      carrierRates,
     })
   }
 
@@ -1394,7 +1405,7 @@ test(
       console.log(`\n[${kind.toUpperCase()} TIER ${tier}] Mean Win Rate: ${avg.toFixed(1)}%`)
       for (const r of sub) {
         console.log(
-          `  ${r.id.padEnd(24)} ${r.winPct.toFixed(1).padStart(5)}% (E:${String(r.early).padStart(3)}% M:${String(r.mid).padStart(3)}% L:${String(r.late).padStart(3)}%) avgR=${r.avgRounds}`,
+          `  ${r.id.padEnd(24)} ${r.winPct.toFixed(1).padStart(5)}% (E:${String(r.early).padStart(3)}% M:${String(r.mid).padStart(3)}% L:${String(r.late).padStart(3)}%) avgR=${r.avgRounds} | W:${r.carrierRates[0].join("/")} T:${r.carrierRates[1].join("/")} M:${r.carrierRates[2].join("/")} S:${r.carrierRates[3].join("/")}`,
         )
       }
     }
