@@ -185,7 +185,7 @@ function pickFastPlayoutAction(state: CombatState, actor: BattleUnit): RolloutAc
   let bestSkillScore = 0
   for (let i = 2; i >= 0; i--) {
     const sk = actor.skills[i]
-    if (!sk || actor.cooldowns[i] > 0 || actor.energy < (sk.cost ?? 0)) continue
+    if (!sk || actor.cooldowns[i] > 0 || actor.energy < getSkillEnergyCost(sk)) continue
     if (sk.targeting !== "enemy" && sk.targeting !== "all-enemies") continue
     const dmgScale = (sk.effects ?? []).reduce((s, ef) => s + (ef.damage?.scale ?? 0), 0)
     const hasCC = (sk.effects ?? []).some(
