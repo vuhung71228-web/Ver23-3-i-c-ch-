@@ -225,6 +225,8 @@ export function createTrainingDummyUnit(
       def,
       res,
       spd: 85,
+      asp: 100,
+      cdr: 0,
       crit: 0,
       critDmg: 150,
       acc: 100,
