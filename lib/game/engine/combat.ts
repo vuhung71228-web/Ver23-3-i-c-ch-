@@ -8115,7 +8115,7 @@ export function observePlayerAction(
   mem.turnsObserved++
 
   // Học target preference
-  if (action.targetUid) {
+  if ("targetUid" in action && action.targetUid) {
     mem.targetPreference[action.targetUid] = (mem.targetPreference[action.targetUid] ?? 0) + 1
     // Infer carry: unit người chơi target nhiều nhất của địch = carry của địch (ta)
     // Unit của người chơi dùng skill nhiều nhất = carry của người chơi
