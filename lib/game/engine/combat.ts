@@ -88,6 +88,7 @@ import type {
 } from "@/lib/game/types"
 import { computeSkillTreePassives } from "@/lib/game/data/skill-tree"
 import { computeDefenseMitigation, resolveInitOffense } from "@/lib/game/engine/mitigation"
+import { getSkillEnergyCost } from "@/lib/game/engine/energy"
 
 // Energy system constants
 export const ENERGY_MAX = 100
@@ -103,7 +104,6 @@ function _getSkillTreePassives(unit: BattleUnit): SkillTreePassives | null {
 export function _setStpCache(stp: SkillTreePassives) { _stpCache = stp }
 
 const ENERGY_ON_DEAL = 3 // when dealing damage
-const ULTIMATE_ENERGY_COST = 100
 
 // FIX: Skill damage/heal scale multiplier by caster rarity.
 // Legendary hero with scale=1.0 skill now effectively hits at 1.38×,
@@ -4114,8 +4114,9 @@ export function canCastSkill(
     return { ok: false, reason: "Tuyệt kỹ bị khóa (Khế Ước Quên Lãng)" }
   }
   if (!freeCd && unit.cooldowns[skillIndex] > 0) return { ok: false, reason: `Còn ${unit.cooldowns[skillIndex]} lượt hồi chiêu` }
-  if (!freeCd && skill.ultimate && unit.energy < ULTIMATE_ENERGY_COST) {
-    return { ok: false, reason: `Cần ${ULTIMATE_ENERGY_COST} năng lượng (${unit.energy})` }
+  const energyCost = getSkillEnergyCost(skill)
+  if (!freeCd && unit.energy < energyCost) {
+    return { ok: false, reason: `Cần ${energyCost} năng lượng (${unit.energy})` }
   }
   // FIX: silence status was defined in types and applied by skills/items but never checked here.
   if (unit.statuses.some(s => s.kind === "silence")) {
@@ -4143,10 +4144,13 @@ export function performSkill(
   const prayerKey = `__prayer_ready_${skillIndex}`
   const hasPrayerReady = !isEcho && caster.statuses.some(s => s.name === prayerKey)
 
-  // Consume energy & fire onUltimate on real ultimate casts
-  if (skill.ultimate && !isEcho) {
-    caster.energy = freeCd ? caster.energyMax : 0
-    fireHook("onUltimate", state, caster)
+  // Consume the same energy amount that canCastSkill and the AI evaluate.
+  if (!isEcho) {
+    const energyCost = getSkillEnergyCost(skill)
+    if (energyCost > 0) {
+      caster.energy = freeCd ? caster.energyMax : Math.max(0, caster.energy - energyCost)
+    }
+    if (skill.ultimate) fireHook("onUltimate", state, caster)
   }
 
   if (hasPrayerReady) {
@@ -6027,15 +6031,16 @@ export function processEndOfTurn(state: CombatState, unit: BattleUnit) {
       }
     }
 
-    // ── autoUlt: fire ult automatically via performSkill when energy is full ──────────
+    // ── autoUlt: fire ult automatically when its shared energy cost is ready ─────────
     const autoUltPassive = unit.itemPassives.find(ip => ip.kind === "autoUlt")
+    const ultSkill = unit.skills[2]
     if (
       autoUltPassive &&
-      unit.energy >= ULTIMATE_ENERGY_COST &&
+      ultSkill?.ultimate &&
+      unit.energy >= getSkillEnergyCost(ultSkill) &&
       !unit.statuses.some(s => s.name === "__ult_locked" || s.kind === "stun" || s.kind === "silence")
     ) {
-      const ultSkill = unit.skills[2]
-      if (ultSkill?.ultimate && unit.cooldowns[2] === 0) {
+      if (unit.cooldowns[2] === 0) {
         const enemies = state.units.filter(u => u.side !== unit.side && u.hp > 0)
         if (enemies.length > 0) {
           const randEnemy = enemies[Math.floor(Math.random() * enemies.length)]
@@ -9359,7 +9364,7 @@ function buildActionCandidates(
   for (let i = 0; i < unit.skills.length; i++) {
     const sk = unit.skills[i]
     if (!sk || unit.cooldowns[i] > 0) continue
-    if (sk.ultimate && unit.energy < ULTIMATE_ENERGY_COST) continue
+    if (unit.energy < getSkillEnergyCost(sk)) continue
 
     const hasHeal       = sk.effects.some(e => e.heal)
     const hasShield     = sk.effects.some(e => e.status?.kind === "shield")
