@@ -23,6 +23,7 @@ import {
   buildPvpCombatState,
   canCastSkill,
   consumePotionInCombat,
+  performAIRowChange,
   performBasicAttack,
   performSkill,
   processEndOfTurn,
@@ -1201,6 +1202,7 @@ function runSingleMirrorBattle(
   level: number,
   seed: number,
   swapSides: boolean,
+  carrierIndex = 0,
 ): { win: boolean; rounds: number } {
   // Deterministic PRNG per simulation seed for reproducible diagnostics
   const origRand = Math.random
@@ -1216,7 +1218,7 @@ function runSingleMirrorBattle(
       makeOwnedHero(id, {
         uid: `test_${idx}`,
         level,
-        blessingPactId: idx === 0 ? blessingPactId : undefined,
+        blessingPactId: idx === carrierIndex ? blessingPactId : undefined,
       }),
     )
     const ctrlTeam = teamTpls.map((id, idx) =>
@@ -1243,6 +1245,8 @@ function runSingleMirrorBattle(
         else if (act.kind === "basic" && act.targetUid) {
           const tgt = cs.units.find(u => u.uid === act.targetUid && u.hp > 0)
           if (tgt) performBasicAttack(cs, actor, tgt)
+        } else if (act.kind === "rowChange") {
+          performAIRowChange(cs, actor)
         }
       }
       cs = advanceCombatTurn(cs)
@@ -1257,19 +1261,20 @@ function runSingleMirrorBattle(
 
 test(
   "Part 3: Monte Carlo balance simulation across all 59 Blessings & Pacts",
-  { skip: process.env.RUN_EXHAUSTIVE_MONTE_CARLO !== "1" },
+  { skip: process.env.RUN_EXHAUSTIVE_MONTE_CARLO !== "1", timeout: 45 * 60 * 1000 },
   () => {
   const STAGES = [
     { label: "Early(Lv10)", level: 10 },
     { label: "Mid(Lv35)", level: 35 },
     { label: "Late(Lv65)", level: 65 },
   ]
-  const TRIALS_PER_STAGE = 24 // 12 first-mover + 12 second-mover per stage = 72 battles per entry
+  const TRIALS_PER_STAGE = 48 // 6 paired first/second-mover reps per carrier role, per stage = 144 battles per entry
 
   const baselineWins = STAGES.reduce((acc, st, si) => {
     let w = 0
     for (let i = 0; i < TRIALS_PER_STAGE; i++) {
-      if (runSingleMirrorBattle(undefined, st.level, 10000 + si * 100 + i, i % 2 === 1).win) w++
+      const seed = 20000 + si * 1000 + i
+      if (runSingleMirrorBattle(undefined, st.level, seed, i % 2 === 1).win) w++
     }
     return acc + w
   }, 0)
@@ -1286,7 +1291,12 @@ test(
     for (let si = 0; si < STAGES.length; si++) {
       let sw = 0
       for (let t = 0; t < TRIALS_PER_STAGE; t++) {
-        const res = runSingleMirrorBattle(bp.id, STAGES[si].level, (idx + 1) * 1000 + si * 100 + t, t % 2 === 1)
+        // Pair every entry against the same deterministic random stream, and rotate
+        // the carrier across Warrior/Tank/Mage/Support with both side orders balanced.
+        const seed = 20000 + si * 1000 + t
+        const swapSides = t % 2 === 1
+        const carrierIndex = Math.floor(t / 2) % 4
+        const res = runSingleMirrorBattle(bp.id, STAGES[si].level, seed, swapSides, carrierIndex)
         if (res.win) sw++
         totalRounds += res.rounds
       }
