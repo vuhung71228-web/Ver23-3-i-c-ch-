@@ -4,6 +4,7 @@ import { HEROES } from "../data/heroes"
 import { SMOOTHED_NATURAL_DEF_PEN } from "../data/balance-scaling"
 import { getRaidBossBaseStats } from "../raid-balance"
 import { computeHeroStats } from "./combat"
+import type { OwnedHero, Rarity } from "../types"
 import {
   DEFAULT_MITIGATION_CONFIG,
   computeDefenseMitigation,
@@ -11,25 +12,33 @@ import {
   resolveInitOffense,
 } from "./mitigation"
 
-function makeHero(role: string, level: number, rarity: string, equipment: Partial<Record<string, string>> = {}) {
-  const tpl = HEROES.find((h) => h.role === role)
-  assert.ok(tpl, `Missing hero template for role=${role}`)
+function makeHero(
+  role: string,
+  level: number,
+  rarity: string,
+  equipment: OwnedHero["equipment"] = {},
+) {
+  const baseTemplate = HEROES.find((h) => h.role === role)
+  assert.ok(baseTemplate, `Missing hero template for role=${role}`)
+
+  // The previous fixture passed rarity/stars as unsupported OwnedHero fields,
+  // which computeHeroStats correctly ignored. Model the requested test rarity
+  // on the fixture's template instead, so Lv95-300 scenarios actually exercise
+  // the intended rarity multiplier rather than silently using the template tier.
+  const template = { ...baseTemplate, rarity: rarity as Rarity }
+  const owned: OwnedHero = {
+    uid: `test_${role}_${level}_${rarity}`,
+    templateId: template.id,
+    level,
+    xp: 0,
+    heroSkillPoints: 0,
+    skillLevels: [1, 1, 1],
+    equipment,
+    equipmentInvUid: {},
+  }
   return {
-    tpl,
-    stats: computeHeroStats(
-      {
-        uid: `test_${role}_${level}_${rarity}`,
-        templateId: tpl.id,
-        level,
-        xp: 0,
-        stars: Math.min(5, Math.max(1, Math.floor(level / 20) + 1)),
-        rarity: rarity as any,
-        equipment,
-        skillLevels: [1, 1, 1],
-        awakening: 0,
-      } as any,
-      tpl,
-    ),
+    tpl: template,
+    stats: computeHeroStats(owned, template),
   }
 }
 
