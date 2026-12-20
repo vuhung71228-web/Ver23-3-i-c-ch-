@@ -737,6 +737,14 @@ test("Part 1B: All 30 Pacts execute their exact described mechanics", () => {
       boostedDamage > controlDamage * 1.35,
       `A +40% MAG auction should increase real magic damage (~1.40x): boosted=${boostedDamage}, control=${controlDamage}`,
     )
+
+    processEndOfTurn(st, bearer)
+    assert.equal(bearer.statuses.find((status) => status.name === "__mag_up")?.turns, 1)
+    processEndOfTurn(st, bearer)
+    assert.ok(
+      !bearer.statuses.some((status) => status.name === "__mag_up"),
+      "The temporary MAG auction bonus must expire after two bearer turns",
+    )
   }
 
   // 34. p_envy_mark
