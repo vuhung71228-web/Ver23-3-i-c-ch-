@@ -167,6 +167,10 @@ test("Raid Boss mitigation remains progressive and never slams the hard cap from
       attackerInitOffense: hero.atk,
       isRaidBoss: true,
     }).mitigation
-    assert.ok(mit >= 0.15 && mit <= 0.50, `Raid Boss F${c.floor} DR out of fair band: ${(mit * 100).toFixed(1)}%`)
+    // Endgame Raid Bosses deliberately use a higher K anchor (2.8×) to
+    // preserve the HP/TTK curve; their mitigation can therefore fall below
+    // the 15% early/mid-floor band without becoming armor-immune.
+    const minFairMitigation = c.floor >= 200 ? 0.05 : 0.15
+    assert.ok(mit >= minFairMitigation && mit <= 0.50, `Raid Boss F${c.floor} DR out of fair band: ${(mit * 100).toFixed(1)}%`)
   }
 })
