@@ -24,7 +24,7 @@ import {
   performBasicAttack,
   processEndOfTurn,
 } from "./engine/combat"
-import type { BattleUnit, CombatState, OwnedHero } from "./types"
+import type { BattleUnit, CombatState, OwnedHero, Stats } from "./types"
 
 function makeCombatState(units: BattleUnit[]): CombatState {
   return {
@@ -45,14 +45,16 @@ function makeCombatState(units: BattleUnit[]): CombatState {
   }
 }
 
-function makeUnit(overrides: Partial<BattleUnit> = {}): BattleUnit {
-  const baseStats = {
+function makeUnit(overrides: Omit<Partial<BattleUnit>, "stats"> & { stats?: Partial<Stats> } = {}): BattleUnit {
+  const baseStats: Stats = {
     hp: 1000,
     atk: 100,
     mag: 100,
     def: 0,
     res: 0,
     spd: 100,
+    asp: 100,
+    cdr: 0,
     crit: 0,
     critDmg: 150,
     acc: 100,
