@@ -168,6 +168,7 @@ test(
       role: Role
       rarity: string
       referenceId: string
+      referenceMatch: string
       winPct: number
       early: number
       mid: number
@@ -180,18 +181,22 @@ test(
     let totalDraws = 0
 
     for (const hero of HEROES) {
-      // Match both role and range. The roster has a ranged Tank (h_yggdra),
-      // so role-only baselines would compare different attack lanes.
-      // Never compare a hero against itself: identical mirror teams produce
-      // a meaningless 0% candidate win rate for the first hero in each cohort.
-      const reference = HEROES.find(
+      // Prefer a distinct hero with the same role AND range. If a cohort has
+      // only one member (currently the ranged Tank), fall back to the same role
+      // and explicitly label the comparison as range-mismatched rather than
+      // dropping that hero from the 68-hero scan or comparing it with itself.
+      const exactReference = HEROES.find(
         (template) =>
           template.id !== hero.id &&
           template.role === hero.role &&
           template.range === hero.range,
       )
-      assert.ok(reference, `Missing distinct role/range reference for ${hero.role}/${hero.range}`)
+      const reference =
+        exactReference ??
+        HEROES.find((template) => template.id !== hero.id && template.role === hero.role)
+      assert.ok(reference, `Missing distinct role reference for ${hero.role}`)
       const referenceId = reference.id
+      const referenceMatch = exactReference ? "same role+range" : "same role only (range fallback)"
 
       const anchorIds = getAnchorIds(hero.role)
       assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
@@ -237,6 +242,7 @@ test(
         role: hero.role,
         rarity: hero.rarity,
         referenceId,
+        referenceMatch,
         winPct: (totalWins / (STAGES.length * TRIALS_PER_STAGE)) * 100,
         early: stageRates[0],
         mid: stageRates[1],
@@ -248,10 +254,10 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO ROLE-RELATIVE SCAN (${totalBattles} battles, 72 per hero) ===`)
-    console.log(`Reference is the first DIFFERENT roster hero with the same role and range; each matchup is side-swapped 12/12 per stage.`)
+    console.log(`Reference is a distinct hero with same role+range where possible; singleton cohorts fall back to same role only. Each matchup is side-swapped 12/12 per stage.`)
     for (const row of sorted) {
       console.log(
-        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) ref=${row.referenceId} avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
+        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) ref=${row.referenceId} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
       )
     }
 
