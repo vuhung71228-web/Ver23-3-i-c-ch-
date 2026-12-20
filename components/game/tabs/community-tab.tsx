@@ -404,6 +404,7 @@ export function CommunityTab() {
             heroSkillPoints: 0,
             skillLevels: u.skillLevels,
             equipment: u.equipment,
+            equipmentInvUid: {},
           }))
     const oppStats = target?.saveData.playerStats ?? stateRef.current.playerStats
 
