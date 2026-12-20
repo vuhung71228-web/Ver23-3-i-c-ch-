@@ -2436,8 +2436,14 @@ export const PACTS: BlessingPact[] = [
         const statKeys: Array<"atk" | "def" | "spd" | "mag"> = ["atk", "def", "spd", "mag"]
         const chosen = statKeys[Math.floor(Math.random() * statKeys.length)]
         if (Math.random() < 0.55) {
-          const kind = chosen === "def" ? "defUp" : chosen === "spd" ? "spdUp" : "atkUp"
-          applyBuff(bearer, kind, 40, 2, `Đấu Giá (${chosen.toUpperCase()})`, log, bearer.uid)
+          if (chosen === "mag") {
+            // The combat engine and tactical AI both consume __mag_up trackers for magic damage.
+            // Keep this temporary and additive so it behaves like the other auction buffs.
+            bearer.statuses.push({ id: uid(), kind: "__tracker", value: 40, turns: 2, name: "__mag_up" })
+          } else {
+            const kind = chosen === "def" ? "defUp" : chosen === "spd" ? "spdUp" : "atkUp"
+            applyBuff(bearer, kind, 40, 2, `Đấu Giá (${chosen.toUpperCase()})`, log, bearer.uid)
+          }
           pushLog(log, `🎰 [Đấu Giá THẮNG] ${bearer.name} nhận +40% ${chosen === "atk" || chosen === "mag" ? "ATK/MAG" : chosen.toUpperCase()} (2 lượt)!`, "status")
         } else {
           lossTracker.value += 1
