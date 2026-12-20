@@ -9,7 +9,7 @@
 //    unbuffed offense (__initStats), never live atkUp/atkDown buffs.
 //    Doubling live ATK via buffs gives EXACTLY 2.00x final damage.
 // 2. Scale invariance (Lv.1 -> Lv.300 & Common -> Primordial):
-//    Tanks reliably hold ~45-62% DR, Warriors ~26-36%, Assassins/
+//    Tanks target ~38-62% DR, Warriors ~26-36%, Assassins/
 //    Mages ~15-22% physical DR without hitting a dead 35% wall.
 // 3. Linear EHP progression (hyperbolic DEF / (DEF + K)) with a
 //    high safety cap (70%) so no unit can ever become immortal.
@@ -38,7 +38,7 @@ export interface MitigationConfig {
 }
 
 export const DEFAULT_MITIGATION_CONFIG: Readonly<MitigationConfig> = {
-  defKFactor: 0.75,
+  defKFactor: 0.65,
   resKFactor: 0.70,
   minK: 420,
   maxMitigation: 0.68,
