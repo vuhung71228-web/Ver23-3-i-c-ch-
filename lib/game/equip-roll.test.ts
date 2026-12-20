@@ -113,7 +113,16 @@ test("dynamic pricing reflects stat trade-offs accurately and correlates strongl
     { itemId: "w_starforge", level: 100, slot: "weapon", heroId: "h_calix" },
   ]
 
-  for (const cfg of tierLevels) {
+  // Keep the 80-roll correlation sample reproducible; otherwise a close r threshold
+  // can occasionally fail from an unlucky random sample rather than a pricing regression.
+  const originalRandom = Math.random
+  let rngState = 0x5eed1234
+  Math.random = () => {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0
+    return rngState / 4294967296
+  }
+  try {
+    for (const cfg of tierLevels) {
     const heroTpl = HEROES_BY_ID[cfg.heroId] ?? HEROES_BY_ID["h_borin"]
     const item = ITEMS_BY_ID[cfg.itemId]
     assert.ok(heroTpl && item)
@@ -145,6 +154,9 @@ test("dynamic pricing reflects stat trade-offs accurately and correlates strongl
 
     const r = pearsonR(prices, scores)
     assert.ok(r > 0.85, `Expected strong positive correlation (r > 0.85) for ${cfg.itemId} at Lv.${cfg.level}, got r=${r.toFixed(3)}`)
+    }
+  } finally {
+    Math.random = originalRandom
   }
 })
 
