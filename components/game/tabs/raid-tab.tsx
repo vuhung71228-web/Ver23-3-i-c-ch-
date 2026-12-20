@@ -256,7 +256,7 @@ const LOG_COLOR: Record<string, string> = {
 const ruid = () => Math.random().toString(36).slice(2, 9)
 
 function emptyStats(): Stats {
-  return { hp:0,atk:0,mag:0,def:0,res:0,spd:0,crit:0,critDmg:0,acc:0,eva:0,lifesteal:0 }
+  return { hp:0,atk:0,mag:0,def:0,res:0,spd:0,asp:100,cdr:0,crit:0,critDmg:0,acc:0,eva:0,lifesteal:0 }
 }
 function multiplyStatsByPct(base: Stats, pct: Partial<Stats>): Stats {
   const out = { ...base }
@@ -282,7 +282,7 @@ function buildBossUnit(boss: GeneratedBoss): BattleUnit {
   let stats: Stats = {
     hp:boss.baseStats.hp, atk:boss.baseStats.atk, mag:Math.floor(boss.baseStats.atk*0.85),
     def:boss.baseStats.def, res:Math.floor(boss.baseStats.def*0.7),
-    spd:boss.baseStats.spd, crit:Math.round(boss.baseStats.critRate*100),
+    spd:boss.baseStats.spd, asp:100, cdr:0, crit:Math.round(boss.baseStats.critRate*100),
     critDmg:Math.round(boss.baseStats.critDmg*100),
     acc:100, eva:5, lifesteal:0,
   }
