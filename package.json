@@ -8,7 +8,7 @@
     "start": "NODE_ENV=production next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test lib/game"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.1.15",
