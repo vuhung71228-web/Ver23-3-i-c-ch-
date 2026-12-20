@@ -78,6 +78,7 @@ function makeUnit(opts: {
     passiveId: opts.passiveId ?? "",
     statuses: [],
     equipment: {},
+    build: "bruiser",
     itemPassives: [],
     synergyText: [],
     damageDealtTotal: 0,
@@ -101,6 +102,8 @@ function makeState(units: BattleUnit[], round = 1): CombatState {
     watchMode: false,
     watchSpeed: 1,
     potionLastUsedRound: -99,
+    reserveUnits: [],
+    enemyReserveUnits: [],
   } as CombatState
 }
 
