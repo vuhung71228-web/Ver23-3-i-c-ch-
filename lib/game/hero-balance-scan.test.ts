@@ -1,0 +1,270 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+
+import { HEROES, HEROES_BY_ID } from "./data/heroes"
+import {
+  aiChooseAction,
+  advanceCombatTurn,
+  buildPvpCombatState,
+  performAIRowChange,
+  performBasicAttack,
+  performSkill,
+} from "./engine/combat"
+import type { BattleRow, GameState, OwnedHero, Role } from "./types"
+
+const REFERENCE_BY_ROLE: Record<Role, string> = {
+  warrior: "h_borin",
+  tank: "h_otto",
+  mage: "h_mirelle",
+  marksman: "h_lyrra",
+  support: "h_priestess",
+  assassin: "h_zara",
+}
+
+const ANCHOR_ORDER = ["h_morgath", "h_ozric", "h_seraphine", "h_kael"] as const
+const STAGES = [
+  { label: "Early", level: 10 },
+  { label: "Mid", level: 35 },
+  { label: "Late", level: 65 },
+] as const
+const TRIALS_PER_STAGE = 24
+const MAX_TURNS = 260
+
+function makeOwnedHero(templateId: string, uid: string, level: number): OwnedHero {
+  return {
+    uid,
+    templateId,
+    level,
+    xp: 0,
+    heroSkillPoints: 0,
+    skillLevels: [3, 3, 3],
+    equipment: {},
+    equipmentInvUid: {},
+  }
+}
+
+function makeGameState(heroes: OwnedHero[], teamRows: BattleRow[], stage: number): GameState {
+  return {
+    name: "Hero Balance Scanner",
+    level: Math.max(1, Math.min(80, stage)),
+    xp: 0,
+    gold: 10_000,
+    gems: 500,
+    currentStage: stage,
+    clearedStage: Math.max(stage, 35),
+    heroes,
+    team: heroes.map((hero) => hero.uid),
+    teamRows,
+    reserveTeam: [],
+    inventory: [],
+    potions: { p_minor: 5, p_major: 2 } as any,
+    playerStats: {
+      attackBonus: 0,
+      magicBonus: 0,
+      defenseBonus: 0,
+      hpBonus: 0,
+      speedBonus: 0,
+      critBonus: 0,
+      statPoints: 0,
+    },
+    combat: null,
+    battleLog: [],
+    unlockedSkins: [],
+    skillTree: { nodes: {}, playerSkillPoints: 0 } as any,
+    blessingShards: 0,
+    pactShards: 0,
+    unlockedBlessings: [],
+    unlockedPacts: [],
+    towerFloor: 1,
+    towerHighestFloor: 1,
+    towerClearLog: [],
+  } as unknown as GameState
+}
+
+function rowFor(templateId: string): BattleRow {
+  return HEROES_BY_ID[templateId].range === "melee" ? "front" : "back"
+}
+
+function getAnchorIds(role: Role): string[] {
+  return ANCHOR_ORDER
+    .filter((id) => HEROES_BY_ID[id].role !== role)
+    .slice(0, 3)
+}
+
+function simulateMirrorMatch(
+  candidateId: string,
+  referenceId: string,
+  anchorIds: string[],
+  level: number,
+  seed: number,
+  swapSides: boolean,
+): { candidateWon: boolean; draw: boolean; rounds: number } {
+  const originalRandom = Math.random
+  let stateSeed = (seed * 2654435761 + 1013904223) >>> 0
+  Math.random = () => {
+    stateSeed = (stateSeed * 1664525 + 1013904223) >>> 0
+    return stateSeed / 4294967296
+  }
+
+  try {
+    const candidateIds = [candidateId, ...anchorIds]
+    const referenceIds = [referenceId, ...anchorIds]
+    const candidateTeam = candidateIds.map((id, index) =>
+      makeOwnedHero(id, `candidate_${index}_${id}`, level),
+    )
+    const referenceTeam = referenceIds.map((id, index) =>
+      makeOwnedHero(id, `reference_${index}_${id}`, level),
+    )
+    const candidateRows = candidateIds.map(rowFor)
+    const referenceRows = referenceIds.map(rowFor)
+    const playerTeam = swapSides ? referenceTeam : candidateTeam
+    const enemyTeam = swapSides ? candidateTeam : referenceTeam
+    const playerRows = swapSides ? referenceRows : candidateRows
+    const enemyRows = swapSides ? candidateRows : referenceRows
+    const emptyBonuses = {
+      attackBonus: 0,
+      magicBonus: 0,
+      defenseBonus: 0,
+      hpBonus: 0,
+      speedBonus: 0,
+      critBonus: 0,
+    }
+
+    let combat = buildPvpCombatState(
+      makeGameState(playerTeam, playerRows, level),
+      enemyTeam,
+      emptyBonuses,
+      enemyRows,
+    )
+
+    let turns = 0
+    while (!combat.ended && turns < MAX_TURNS) {
+      const activeUid = combat.order[combat.activeUnitIndex]
+      const actor = combat.units.find((unit) => unit.uid === activeUid)
+      if (actor && actor.hp > 0) {
+        const action = aiChooseAction(combat, actor)
+        if (action.kind === "skill") {
+          performSkill(combat, actor, action.skillIndex, action.targetUid)
+        } else if (action.kind === "basic" && action.targetUid) {
+          const target = combat.units.find((unit) => unit.uid === action.targetUid && unit.hp > 0)
+          if (target) performBasicAttack(combat, actor, target)
+        } else if (action.kind === "rowChange") {
+          performAIRowChange(combat, actor)
+        }
+      }
+      combat = advanceCombatTurn(combat)
+      turns++
+    }
+
+    const candidateWon = swapSides ? combat.ended === "defeat" : combat.ended === "victory"
+    return {
+      candidateWon,
+      draw: combat.ended === null,
+      rounds: combat.round,
+    }
+  } finally {
+    Math.random = originalRandom
+  }
+}
+
+test(
+  "Role-relative benchmark scans all 68 heroes across early, mid, and late progression",
+  { skip: process.env.RUN_HERO_BALANCE_SCAN !== "1", timeout: 30 * 60 * 1000 },
+  () => {
+    const results: Array<{
+      id: string
+      name: string
+      role: Role
+      rarity: string
+      referenceId: string
+      winPct: number
+      early: number
+      mid: number
+      late: number
+      averageRounds: number
+      draws: number
+    }> = []
+
+    let totalBattles = 0
+    let totalDraws = 0
+
+    for (const hero of HEROES) {
+      const referenceId = REFERENCE_BY_ROLE[hero.role]
+      const reference = HEROES_BY_ID[referenceId]
+      assert.ok(reference, `Missing role reference ${referenceId} for ${hero.role}`)
+      assert.equal(reference.role, hero.role, `Role reference ${referenceId} must match ${hero.role}`)
+      assert.equal(reference.range, hero.range, `Role reference ${referenceId} must match ${hero.range}`)
+
+      const anchorIds = getAnchorIds(hero.role)
+      assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
+
+      let totalWins = 0
+      let totalRounds = 0
+      let draws = 0
+      const stageRates: number[] = []
+
+      for (let stageIndex = 0; stageIndex < STAGES.length; stageIndex++) {
+        const stage = STAGES[stageIndex]
+        let stageWins = 0
+
+        for (let trial = 0; trial < TRIALS_PER_STAGE; trial++) {
+          const seed = 30_000 + stageIndex * 1_000 + trial
+          const swapSides = trial % 2 === 1
+          const result = simulateMirrorMatch(
+            hero.id,
+            referenceId,
+            anchorIds,
+            stage.level,
+            seed,
+            swapSides,
+          )
+          if (result.candidateWon) {
+            stageWins++
+            totalWins++
+          }
+          if (result.draw) {
+            draws++
+            totalDraws++
+          }
+          totalRounds += result.rounds
+          totalBattles++
+        }
+
+        stageRates.push((stageWins / TRIALS_PER_STAGE) * 100)
+      }
+
+      results.push({
+        id: hero.id,
+        name: hero.name,
+        role: hero.role,
+        rarity: hero.rarity,
+        referenceId,
+        winPct: (totalWins / (STAGES.length * TRIALS_PER_STAGE)) * 100,
+        early: stageRates[0],
+        mid: stageRates[1],
+        late: stageRates[2],
+        averageRounds: totalRounds / (STAGES.length * TRIALS_PER_STAGE),
+        draws,
+      })
+    }
+
+    const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
+    console.log(`\n=== HERO ROLE-RELATIVE SCAN (${totalBattles} battles, 72 per hero) ===`)
+    console.log(`Baseline is the lowest-roster reference of each role; each matchup is side-swapped 12/12 per stage.`)
+    for (const row of sorted) {
+      console.log(
+        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) ref=${row.referenceId} avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
+      )
+    }
+
+    const outliers = sorted.filter((row) => row.winPct < 35 || row.winPct > 65)
+    console.log(`\nPotential role-relative outliers (screening threshold <35% or >65%): ${outliers.length}`)
+    for (const row of outliers) console.log(`  ${row.id}: ${row.winPct.toFixed(1)}%`)
+    console.log(`Total battle draws: ${totalDraws}`)
+
+    assert.equal(results.length, 68, "Expected the complete 68-hero roster")
+    assert.equal(totalBattles, 68 * STAGES.length * TRIALS_PER_STAGE)
+    assert.equal(totalDraws, 0, "Every benchmark battle should terminate before the turn cap")
+    assert.ok(results.every((row) => Number.isFinite(row.winPct) && row.winPct >= 0 && row.winPct <= 100))
+  },
+)
