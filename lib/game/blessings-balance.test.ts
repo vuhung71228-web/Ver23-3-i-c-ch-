@@ -1116,7 +1116,7 @@ test("Part 2: Stacked revives + DoT + WarFire + autoUlt + Oblivion edge cases", 
   })
   const timeMage = makeUnit({ uid: "t1", side: "player", hp: 4000, hpMax: 4000, blessingPactId: "b_time_rewind" })
   const killer = makeUnit({ uid: "e1", side: "enemy", hp: 5000, hpMax: 5000 })
-  const st = makeState([hero, timeMage, killer], 12, 1)
+  const st = makeState([hero, timeMage, killer], 21, 1)
 
   // 1st death -> phoenixCore (25% = 1000 HP)
   hero.hp = 0
