@@ -76,7 +76,7 @@ function makeUnit(opts: {
     stats,
     skills: [SKILLS[tpl.skills[0]], SKILLS[tpl.skills[1]], SKILLS[tpl.skills[2]]],
     skillLevels: [3, 3, 3],
-    passiveId: tpl.passiveId,
+    passiveId: tpl.passive,
     cooldowns: [0, 0, 0],
     statuses: [],
     build: tpl.build,
@@ -440,7 +440,7 @@ test("Adaptive hybrid skill maelstromBomb scales with MAG on Voss and ATK on Dar
   const sVoss = makeState([voss, eDummy1])
   const vossIdx = voss.skills.findIndex((s) => s.id === "maelstromBomb") as 0 | 1 | 2
   assert.ok(vossIdx >= 0, "Voss should have maelstromBomb")
-  performSkill(sVoss, voss, vossIdx, eDummy1)
+  performSkill(sVoss, voss, vossIdx, eDummy1.uid)
   const vossDmg = 20000 - eDummy1.hp
 
   const darios = makeUnit({ uid: "p_dar", side: "player", row: "front", slotIndex: 0, templateId: "h_pirateking_darios", atk: 900, mag: 100, energy: 100 })
@@ -448,7 +448,7 @@ test("Adaptive hybrid skill maelstromBomb scales with MAG on Voss and ATK on Dar
   const sDar = makeState([darios, eDummy2])
   const darIdx = darios.skills.findIndex((s) => s.id === "maelstromBomb") as 0 | 1 | 2
   assert.ok(darIdx >= 0, "Darios should have maelstromBomb")
-  performSkill(sDar, darios, darIdx, eDummy2)
+  performSkill(sDar, darios, darIdx, eDummy2.uid)
   const darDmg = 20000 - eDummy2.hp
 
   // Both should deal comparable high damage using their dominant stat (not gimped to 100)
