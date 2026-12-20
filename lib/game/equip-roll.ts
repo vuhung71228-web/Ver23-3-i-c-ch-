@@ -59,12 +59,10 @@ const CORE_WEIGHT: Record<CoreStatKey, number> = {
   res: 0.6,
 }
 
-const SECONDARY_VALUE_PER_POINT: Record<Exclude<StatKey, CoreStatKey>, number> = {
+const SECONDARY_VALUE_PER_POINT: Partial<Record<Exclude<StatKey, CoreStatKey>, number>> = {
   crit: 0.014,
   critDmg: 0.0055,
   spd: 0.012,
-  asp: 0.012,
-  cdr: 0.012,
   lifesteal: 0.013,
   eva: 0.011,
   acc: 0.006,
