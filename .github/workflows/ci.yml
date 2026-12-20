@@ -109,3 +109,18 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Run exhaustive balance simulation
         run: bun run test:blessings-balance
+  hero-balance-scan:
+    name: Full roster role-relative scan (4,896 battles)
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ai/hero-balance-scan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUN_HERO_BALANCE_SCAN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Run 68-hero role-relative benchmark
+        run: bun run test:hero-balance
