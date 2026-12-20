@@ -21,7 +21,7 @@ const z: Stats = {
 
 const s = (over: Partial<Stats>): Stats => ({ ...z, ...over })
 
-// 48 heroes across 6 rarities (common 5, rare 8, epic 10, legendary 11, mythic 7, celestial 7)
+// 68 heroes across 6 rarities (common 5, rare 15, epic 16, legendary 14, mythic 11, celestial 7)
 export const HEROES: HeroTemplate[] = [
   // ============================================================
   // COMMON (5)
