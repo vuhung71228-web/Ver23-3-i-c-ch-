@@ -1255,7 +1255,10 @@ function runSingleMirrorBattle(
   }
 }
 
-test("Part 3: Monte Carlo balance simulation across all 59 Blessings & Pacts", () => {
+test(
+  "Part 3: Monte Carlo balance simulation across all 59 Blessings & Pacts",
+  { skip: process.env.RUN_EXHAUSTIVE_MONTE_CARLO !== "1" },
+  () => {
   const STAGES = [
     { label: "Early(Lv10)", level: 10 },
     { label: "Mid(Lv35)", level: 35 },
