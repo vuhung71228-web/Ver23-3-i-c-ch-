@@ -75,6 +75,9 @@ export type StatusEffect = {
     | "poison" // dmg over time (true)
     | "bleed" // dmg over time (physical)
     | "stun" // skip turn
+    | "freeze" // hard crowd control; skips the affected unit turn
+    | "stealth" // hidden from ordinary target selection
+    | "invisible" // hidden from ordinary target selection
     | "shield" // absorbs dmg
     | "taunt" // forces enemies to target this unit (70% chance)
     | "atkUp"
@@ -90,6 +93,7 @@ export type StatusEffect = {
     | "regen"
     | "warFire"  // Chiến Hỏa — battlefield pressure debuff (true dmg through shields, reduces healing & shields)
     | "resDown"  // giảm RES
+    | "resUp"    // tăng RES
     | "silence"  // khóa kỹ năng active
     | "__tracker" // internal stack counter — never affects combat calculations
   value: number // amount/percent
@@ -114,6 +118,7 @@ export type SkillEffect = {
   antiHeal?: { pct: number; turns: number }
   // Energy gain (for fun)
   cooldownReductionAll?: number
+  cleanse?: boolean // remove removable debuffs from affected targets
 }
 
 // Condition to unlock a bonus skill slot on a hero
@@ -129,6 +134,7 @@ export type Skill = {
   name: string
   description: string
   cooldown: number // turns
+  cost?: number // optional energy cost; absent means the engine default
   targeting: SkillTargeting
   targetRule?: "lowestHp" | "highestThreat" | "buffed" | "backline"
   effects: SkillEffect[]
@@ -355,6 +361,7 @@ export type BattleUnit = {
   isDummy?: boolean
   dummyAutoHeal?: boolean
   damageTakenTotal?: number
+  damageDealtTotal?: number // cumulative damage observed by tactical AI
   // Training Room sandbox source tracking (never mutates saved GameState)
   sourceOwnedUid?: string
   trainingLevelOverride?: number | null
@@ -392,7 +399,7 @@ export type CombatActionKind = "skill" | "potion" | "flee" | "basic"
 export type CombatLogEntry = {
   id: string
   text: string
-  kind?: "info" | "damage" | "heal" | "status" | "system" | "victory" | "defeat"
+  kind?: "info" | "damage" | "heal" | "status" | "system" | "victory" | "defeat" | "buff" | "skill"
   skillId?: string    // skill id khi dùng skill
   casterUid?: string  // uid của unit thực hiện
   targetUid?: string  // uid của target chính
@@ -739,7 +746,7 @@ export type OIEffectKind =
   | { kind: "reduceCooldown"; amount: number }
   | { kind: "shareEnergy";    amount: number }
   | { kind: "hpToEnergy";     hpPct: number; energyAmt: number }
-  | { kind: "regenOnRow";     pct: number; turns: number }
+  | { kind: "regenOnRow";     pct: number; turns: number; target?: OITarget }
   | { kind: "tauntSelf";      turns: number }
   | { kind: "resetSkill";     slot?: number }
   | { kind: "stackRegen";     pctPerAlly: number; turns: number }
