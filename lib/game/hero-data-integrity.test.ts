@@ -35,3 +35,18 @@ test("all 68 hero templates have unique IDs and every base/bonus skill resolves"
   assert.ok(baseSkillRefs >= HEROES.length * 3, "Every hero must have three base skill references")
   assert.ok(bonusSkillRefs > 0, "Roster should include unlockable bonus skills")
 });
+
+
+test("Grom's Pack Howl applies the advertised team-wide speed buff", () => {
+  const packHowl = SKILLS.packHowl
+  assert.ok(packHowl, "Grom's Pack Howl must exist")
+  assert.ok(
+    packHowl.effects.some((effect) =>
+      effect.status?.kind === "spdUp" &&
+      effect.status.value === 15 &&
+      effect.status.turns === 3 &&
+      effect.status.target === "all-allies",
+    ),
+    "Pack Howl must grant every ally +15% SPD for 3 turns",
+  )
+})
