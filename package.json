@@ -8,7 +8,8 @@
     "start": "NODE_ENV=production next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test lib/game"
+    "test": "bun test lib/game",
+    "test:blessings-balance": "bun test lib/game/blessings-balance.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.1.15",
