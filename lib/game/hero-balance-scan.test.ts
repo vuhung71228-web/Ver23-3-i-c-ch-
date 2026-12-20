@@ -182,8 +182,15 @@ test(
     for (const hero of HEROES) {
       // Match both role and range. The roster has a ranged Tank (h_yggdra),
       // so role-only baselines would compare different attack lanes.
-      const reference = HEROES.find((template) => template.role === hero.role && template.range === hero.range)
-      assert.ok(reference, `Missing role/range reference for ${hero.role}/${hero.range}`)
+      // Never compare a hero against itself: identical mirror teams produce
+      // a meaningless 0% candidate win rate for the first hero in each cohort.
+      const reference = HEROES.find(
+        (template) =>
+          template.id !== hero.id &&
+          template.role === hero.role &&
+          template.range === hero.range,
+      )
+      assert.ok(reference, `Missing distinct role/range reference for ${hero.role}/${hero.range}`)
       const referenceId = reference.id
 
       const anchorIds = getAnchorIds(hero.role)
@@ -241,7 +248,7 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO ROLE-RELATIVE SCAN (${totalBattles} battles, 72 per hero) ===`)
-    console.log(`Baseline is the lowest-roster reference of each role; each matchup is side-swapped 12/12 per stage.`)
+    console.log(`Reference is the first DIFFERENT roster hero with the same role and range; each matchup is side-swapped 12/12 per stage.`)
     for (const row of sorted) {
       console.log(
         `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) ref=${row.referenceId} avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
