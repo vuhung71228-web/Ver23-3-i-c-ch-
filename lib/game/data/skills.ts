@@ -2093,11 +2093,11 @@ export function checkSkillUnlockCondition(
     case "battlesWon":
       return battlesWon >= condition.count
     case "skillCombo":
-      // Each named skill must be at level >= 3
-      return condition.skillIds.every((sid, i) => {
-        // Map skillId to index via skills array (we check base skills only)
-        // We check if any of the hero's skill slots contains this skillId at lv3+
-        return true // simplified — real impl would need template lookup; UI handles display
+      // Combo requirements refer to the hero's three base skills. A missing
+      // template skill list must fail closed rather than unlock the bonus.
+      return condition.skillIds.every((skillId) => {
+        const skillIndex = baseSkillIds?.indexOf(skillId) ?? -1
+        return skillIndex >= 0 && hero.skillLevels[skillIndex] >= 3
       })
     default:
       return false
