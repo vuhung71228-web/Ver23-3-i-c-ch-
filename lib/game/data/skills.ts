@@ -2154,11 +2154,12 @@ Object.assign(SKILLS, {
   packHowl: {
     id: "packHowl",
     name: "Hú Gọi Bầy",
-    description: "Hú lên! Toàn đội +20% ATK và +15% SPD trong 3 lượt. Bản thân hồi 15% HP.",
+    description: "Hú lên! Toàn đội +20% ATK và +15% SPD trong 3 lượt. Bản thân hồi 4.5% HP tối đa.",
     cooldown: 5,
     targeting: "all-allies" as const,
     effects: [
       { status: { kind: "atkUp" as const, value: 20, turns: 3, name: "Sức Mạnh Bầy Sói", target: "all-allies" as const } },
+      { status: { kind: "spdUp" as const, value: 15, turns: 3, name: "Tốc Độ Bầy Sói", target: "all-allies" as const } },
       { heal: { scale: 0.045, stat: "hp" as const } },
     ],
     tier: 2 as const,
@@ -2166,7 +2167,7 @@ Object.assign(SKILLS, {
   berserkerRage: {
     id: "berserkerRage",
     name: "Điên Cuồng Thú Hoang",
-    description: "Chuyển toàn bộ DEF thành ATK trong 2 lượt. Đánh 240% ATK với crit +50%, rồi trả lại DEF ban đầu.",
+    description: "Đòn cuồng nộ gây 240% sát thương vật lý dựa trên ATK lên một kẻ địch.",
     cooldown: 6,
     targeting: "enemy" as const,
     ultimate: true as const,
