@@ -1180,7 +1180,7 @@ function SkillLoadoutEditor({
   const allUnlocked = owned.unlockedSkills ?? []
   const bonusUnlocked = (tpl.bonusSkills ?? []).filter(bs =>
     allUnlocked.includes(bs.skillId) ||
-    checkSkillUnlockCondition(bs.unlockCondition, owned, battlesWon)
+    checkSkillUnlockCondition(bs.unlockCondition, owned, battlesWon, tpl.skills)
   ).map(bs => bs.skillId)
 
   const ultimateSkillIds = [...tpl.skills, ...bonusUnlocked].filter(sid => SKILLS[sid]?.ultimate)
