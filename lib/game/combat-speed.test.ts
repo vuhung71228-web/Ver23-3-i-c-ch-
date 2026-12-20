@@ -69,7 +69,7 @@ function makeUnit(opts: {
     stats,
     skills: [SKILLS[tpl.skills[0]], SKILLS[tpl.skills[1]], SKILLS[tpl.skills[2]]],
     skillLevels: [1, 1, 1],
-    passiveId: tpl.passiveId,
+    passiveId: tpl.passive,
     cooldowns: [0, 0, 0],
     statuses: [],
     build: tpl.build,
@@ -179,14 +179,14 @@ test("SPD no longer grants extra hits or cooldown reduction; ASP and CDR operate
   initializeTargetPins(st1)
   const skillIdx = highSpdNoCdr.skills.findIndex((s) => !s.ultimate && s.cooldown >= 3) as 0 | 1 | 2
   const baseCd = highSpdNoCdr.skills[skillIdx].cooldown
-  performSkill(st1, highSpdNoCdr, skillIdx, eDummy)
+  performSkill(st1, highSpdNoCdr, skillIdx, eDummy.uid)
   assert.equal(highSpdNoCdr.cooldowns[skillIdx], baseCd, "High SPD alone must NOT shorten cooldown")
 
   const lowSpdHighCdr = makeUnit({ uid: "p_cdr", side: "player", row: "front", slotIndex: 0, templateId: "h_borin", spd: 80, asp: 100, cdr: 100 })
   const eDummy2 = makeUnit({ uid: "e_d2", side: "enemy", row: "front", slotIndex: 0, templateId: "h_otto", hpMax: 20000 })
   const st2 = makeState([lowSpdHighCdr, eDummy2])
   initializeTargetPins(st2)
-  performSkill(st2, lowSpdHighCdr, skillIdx, eDummy2)
+  performSkill(st2, lowSpdHighCdr, skillIdx, eDummy2.uid)
   assert.equal(lowSpdHighCdr.cooldowns[skillIdx], Math.max(1, Math.round(baseCd / 2)), "CDR haste must shorten cooldown cleanly")
 })
 
