@@ -1122,7 +1122,7 @@ export function ownedToUnit(
       const sk = SKILLS[useId] ?? SKILLS[sid]
       // Mirelle uses chainLightning in slot 3 as her true Ultimate without changing Kael's slot 2
       if (tpl.id === "h_mirelle" && i === 2 && sk?.id === "chainLightning") {
-        return { ...sk, ultimate: true, cooldown: 5, effects: [{ damage: { scale: 5.0, stat: "mag", type: "magic" } }] }
+        return { ...sk, ultimate: true, cooldown: 5, effects: [{ damage: { scale: 5.0, stat: "mag" as const, type: "magic" as const } }] }
       }
       return sk
     }),
@@ -1511,8 +1511,10 @@ function buildEnemyTeamCandidate(stage: number): OwnedHero[] {
       templateId: tpl.id,
       level: enemyLevel,
       xp: 0,
+      heroSkillPoints: 0,
       skillLevels: skillLevelsPerSlot[i],
       equipment: teamEquipment[i] ?? {},
+      equipmentInvUid: {},
       ...(blessingPactId ? { blessingPactId } : {}),
     })
   }
@@ -1645,8 +1647,10 @@ export function generateEnemyReserve(stage: number): OwnedHero[] {
     templateId: tpl.id,
     level: enemyLevel,
     xp: 0,
+    heroSkillPoints: 0,
     skillLevels: skillLevelsPerSlot[i],
     equipment: reserveEquipment[i] ?? {},
+    equipmentInvUid: {},
   }))
 }
 
@@ -9362,7 +9366,6 @@ function buildActionCandidates(
     const hasStun       = sk.effects.some(e => e.status?.kind === "stun")
     const hasAtkBuff    = sk.effects.some(e => e.status?.kind === "atkUp" || e.status?.kind === "spdUp")
     const hasDebuff     = sk.effects.some(e => e.status && ["atkDown","defDown","spdDown"].includes(e.status.kind))
-    const hasRemoveBuff = sk.effects.some(e => e.status?.kind === "removeBuff")
     const hasDot        = sk.effects.some(e => e.status && ["burn","poison","bleed"].includes(e.status?.kind ?? ""))
     const hasDmg        = sk.effects.some(e => e.damage)
     const isAoe         = sk.targeting === "all-enemies"
@@ -9575,17 +9578,6 @@ function buildActionCandidates(
       }
     }
 
-    // ── Strip buff ───────────────────────────────────────────────────
-    if (hasRemoveBuff && sk.targeting === "enemy" && (ctx.enemyOnFire || synThreat.hasDragonBuff)) {
-      const strongestBuffed = validStPool
-        .filter(e => e.statuses.some(s => ["atkUp","spdUp","regen"].includes(s.kind)))
-        .sort((a, b) => b.statuses.filter(s => ["atkUp","spdUp"].includes(s.kind)).length
-                      - a.statuses.filter(s => ["atkUp","spdUp"].includes(s.kind)).length)[0]
-      if (strongestBuffed) {
-        candidates.push({ type: "strip_buff", skillIndex: skIdx, targetUid: strongestBuffed.uid })
-      }
-    }
-
     // ── Basic damage ─────────────────────────────────────────────────
     if (hasDmg && !isAoe && sk.targeting === "enemy") {
       // [v9] Synergy: ignore_tank → tránh tank khi không có Taunt chặn
@@ -9765,7 +9757,17 @@ export function aiChooseAction(state: CombatState, unit: BattleUnit): AIAction {
         }
         continue
       }
-      searchPool.push(resolveCandidate(cand, unit, ctx, state, oppSide, threatMatrix))
+      const resolvedAction = resolveCandidate(cand, unit, ctx, state, oppSide, threatMatrix)
+      if (resolvedAction.kind === "skill") {
+        const skill = unit.skills[resolvedAction.skillIndex]
+        const fallbackTargetUid =
+          skill?.targeting === "enemy"
+            ? (ctx.aliveEnemies[0]?.uid ?? "")
+            : resolvedAction.targetUid ?? unit.uid
+        searchPool.push({ ...resolvedAction, targetUid: resolvedAction.targetUid ?? fallbackTargetUid })
+      } else {
+        searchPool.push(resolvedAction)
+      }
       if (searchPool.length >= 14) break
     }
     if (searchPool.length >= 2) {
