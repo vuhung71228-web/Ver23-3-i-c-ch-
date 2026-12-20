@@ -779,7 +779,7 @@ export function resolveBasicAttackAnimation(
     }
   }
   if (role === "mage" || role === "support") {
-    const isShadow = origins.includes("demon") || origins.includes("phantom") || origins.includes("undead") || origins.includes("void")
+    const isShadow = origins.includes("demon") || origins.includes("phantom") || origins.includes("undead")
     const isPlague = origins.includes("plague")
     return {
       vfx: isPlague ? "poison_cloud" : isShadow ? "skill_dark" : "skill",
