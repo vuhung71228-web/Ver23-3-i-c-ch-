@@ -81,13 +81,13 @@ function cloneStateForRollout(
   aiSide: BattleSide,
   memory: FairCombatMemory,
 ): CombatState {
-  const clonedUnits: BattleUnit[] = src.units.map((u) => {
+  const cloneUnit = (u: BattleUnit): BattleUnit => {
     const isEnemy = u.side !== aiSide
     // Fair Fog-of-War determinization for opponent cooldowns:
     // if enemy Ult was publicly seen recently, assume CD=2; otherwise assume ready (0).
     const fairCooldowns: [number, number, number] = isEnemy
       ? [0, 0, memory.recentlySpentUltUids.has(u.uid) ? 2 : 0]
-      : [u.cooldowns[0], u.cooldowns[1], u.cooldowns[2]]
+      : [...u.cooldowns] as [number, number, number]
 
     return {
       ...u,
@@ -96,14 +96,17 @@ function cloneStateForRollout(
       statuses: u.statuses.map((s) => ({ ...s })),
       // Preserve skill references read-only (never mutated in combat)
     }
-  })
+  }
+
+  const clonedUnits: BattleUnit[] = src.units.map(cloneUnit)
 
   return {
     ...src,
     units: clonedUnits,
     order: [...src.order],
-    reserveUnits: undefined,
-    enemyReserveUnits: undefined,
+    // Keep reserve deployment behavior available inside rollouts as in real combat.
+    reserveUnits: src.reserveUnits.map(cloneUnit),
+    enemyReserveUnits: src.enemyReserveUnits.map(cloneUnit),
     log: [], // Suppress log bloat & keep real log untouched
   }
 }
