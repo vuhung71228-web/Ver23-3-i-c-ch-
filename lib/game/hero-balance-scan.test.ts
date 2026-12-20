@@ -214,6 +214,7 @@ test(
       rarity: string
       referenceIds: string[]
       referenceMatch: string
+      rarityComparable: boolean
       winPct: number
       early: number
       mid: number
@@ -327,6 +328,7 @@ test(
         rarity: hero.rarity,
         referenceIds,
         referenceMatch,
+        rarityComparable: sameRoleRarity.length > 0,
         winPct: (totalWins / (STAGES.length * TRIALS_PER_STAGE)) * 100,
         early: stageRates[0],
         mid: stageRates[1],
@@ -341,12 +343,15 @@ test(
     console.log(`Reference rotates across same role+range+rarity peers first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Legal skill-point profiles: Early Lv10 [3,1,1]/0 wins; Mid Lv35 [4,3,2]/30 wins; Late Lv65 [5,5,3]/80 wins. Bonus skills start at Lv1.`)
     for (const row of sorted) {
       console.log(
-        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
+        `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}${row.rarityComparable ? "; scored" : "; cross-rarity only, informational"}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
       )
     }
 
-    const outliers = sorted.filter((row) => row.winPct < 35 || row.winPct > 65)
-    console.log(`\nPotential role-relative outliers (screening threshold <35% or >65%): ${outliers.length}`)
+    const scoredRows = sorted.filter((row) => row.rarityComparable)
+    const unscoredRows = sorted.filter((row) => !row.rarityComparable)
+    const outliers = scoredRows.filter((row) => row.winPct < 35 || row.winPct > 65)
+    console.log(`\nRarity-comparable heroes: ${scoredRows.length}; cross-rarity informational only: ${unscoredRows.length}`)
+    console.log(`Potential role-relative outliers among rarity-comparable heroes (screening threshold <35% or >65%): ${outliers.length}`)
     for (const row of outliers) console.log(`  ${row.id}: ${row.winPct.toFixed(1)}%`)
     console.log(`Total battle draws: ${totalDraws}`)
 
