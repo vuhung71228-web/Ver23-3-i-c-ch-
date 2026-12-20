@@ -112,7 +112,7 @@ test("resolveBasicAttackAnimation differentiates beastkin, marksman, mage, pirat
   assert.equal(beast.vfx, "bite_fangs")
   assert.equal(beast.sfx, "bite")
 
-  const ranger = resolveBasicAttackAnimation({ origins: ["forest"], role: "marksman", range: "ranged", isBoss: false })
+  const ranger = resolveBasicAttackAnimation({ origins: ["human"], role: "marksman", range: "ranged", isBoss: false })
   assert.equal(ranger.projectile, "arrow")
   assert.equal(ranger.sfx, "bow")
 
@@ -120,7 +120,7 @@ test("resolveBasicAttackAnimation differentiates beastkin, marksman, mage, pirat
   assert.equal(pirate.projectile, "cannon")
   assert.equal(pirate.sfx, "cannon")
 
-  const knight = resolveBasicAttackAnimation({ origins: ["imperial"], role: "warrior", range: "melee", isBoss: false })
+  const knight = resolveBasicAttackAnimation({ origins: ["human"], role: "warrior", range: "melee", isBoss: false })
   assert.equal(knight.vfx, "attack")
   assert.equal(knight.sfx, "slash")
 })
@@ -505,7 +505,7 @@ test("combat engine enforces that true damage never crits even at 100% crit rate
     u.energy = 100
     u.cooldowns = [0, 0, 0]
   }
-  enemy.stats.dodge = 0
+  enemy.stats.eva = 0
   enemy.stats.hp = 500000
   enemy.hp = 500000
   enemy.hpMax = 500000
