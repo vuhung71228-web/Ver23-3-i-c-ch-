@@ -2081,6 +2081,7 @@ export function checkSkillUnlockCondition(
   condition: SkillUnlockCondition,
   hero: OwnedHero,
   battlesWon: number,
+  baseSkillIds?: readonly string[],
 ): boolean {
   switch (condition.type) {
     case "twoSkillsMaxLevel":
