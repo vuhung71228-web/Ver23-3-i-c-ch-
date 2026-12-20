@@ -540,7 +540,7 @@ test("combat engine enforces that true damage never crits even at 100% crit rate
   trueUnit.stats.acc = 999
   trueUnit.energy = 100
   trueUnit.cooldowns = [0, 0, 0]
-  trueEnemy.stats.dodge = 0
+  trueEnemy.stats.eva = 0
   trueEnemy.stats.hp = 500000
   trueEnemy.hp = 500000
   trueEnemy.hpMax = 500000
