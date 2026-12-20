@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "bun test lib/game",
-    "test:blessings-balance": "bun test lib/game/blessings-balance.test.ts"
+    "test:blessings-balance": "bun test lib/game/blessings-balance.test.ts",
+    "test:hero-balance": "bun test lib/game/hero-balance-scan.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.1.15",
