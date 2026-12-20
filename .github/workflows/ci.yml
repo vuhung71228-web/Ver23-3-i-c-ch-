@@ -110,8 +110,8 @@ jobs:
       - name: Run exhaustive balance simulation
         run: bun run test:blessings-balance
   hero-balance-scan:
-    name: Full roster role-relative scan (4,896 battles)
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ai/hero-balance-scan' || github.ref == 'refs/heads/ai/rarity-aware-balance-v3'
+    name: Full roster multi-scenario role-relative scan (6,528 battles)
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ai/hero-balance-scan' || github.ref == 'refs/heads/ai/rarity-aware-balance-v3' || github.ref == 'refs/heads/ai/hero-balance-multiscenario-v4'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -122,5 +122,5 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - name: Run 68-hero role-relative benchmark
+      - name: Run 68-hero rotating-composition benchmark
         run: bun run test:hero-balance
