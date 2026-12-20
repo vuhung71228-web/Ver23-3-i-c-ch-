@@ -95,8 +95,8 @@ jobs:
             test-results/
           retention-days: 7
   exhaustive-balance:
-    name: Exhaustive Blessing/Pact Monte Carlo (4,320 battles)
-    if: github.event_name == 'workflow_dispatch'
+    name: Exhaustive Blessing/Pact Monte Carlo (8,640 role-balanced battles)
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ai/exhaustive-balance-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
