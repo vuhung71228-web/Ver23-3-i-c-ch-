@@ -294,7 +294,12 @@ test("antiBurst caps massive single-hit burst damage and triggers one-time shiel
   attacker.stats.atk = 99999
   attacker.stats.crit = 100
   attacker.stats.spd = 50
+  attacker.stats.asp = 100 // Explicitly keep this a single-hit test (0 ASP bonus hits).
   defender.stats.spd = 100
+  assert.ok(
+    defender.itemPassives.some((ip) => ip.kind === "antiBurst"),
+    "Expected w_shadowself antiBurst passive to be present on defender before taking damage",
+  )
   defender.hpMax = 10000
   defender.hp = 10000
 
