@@ -2154,7 +2154,7 @@ Object.assign(SKILLS, {
   packHowl: {
     id: "packHowl",
     name: "Hú Gọi Bầy",
-    description: "Hú lên! Toàn đội +20% ATK, +15% SPD trong 3 lượt và hồi 4.5% HP tối đa.",
+    description: "Hú lên! Toàn đội +20% ATK và +15% SPD trong 3 lượt. Mỗi đồng minh hồi lượng HP bằng 4.5% HP tối đa của Grom.",
     cooldown: 5,
     targeting: "all-allies" as const,
     effects: [
