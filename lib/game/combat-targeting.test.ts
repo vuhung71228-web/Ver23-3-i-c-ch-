@@ -497,6 +497,8 @@ test("random multi-hit hero skills declare random or unique targeting explicitly
     drunkenBrawl: "random",
     broadsideCannon: "random",
     grapeShot: "random",
+    mirrorRealm: "random",
+    undyingDance: "random",
   }
 
   for (const [skillId, mode] of Object.entries(expected)) {
