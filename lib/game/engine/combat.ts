@@ -52,6 +52,7 @@ export {
   handleUnitDeathForLocks,
   initializeTargetPins,
   pickSkillRuleTarget,
+  selectRandomSkillHitTargets,
   syncTargetLocks,
   tryAssassinBacklineLeap,
 }
