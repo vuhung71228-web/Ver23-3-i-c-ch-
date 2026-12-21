@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { randomBytes } from "node:crypto"
 
 import { HEROES, HEROES_BY_ID } from "./data/heroes"
 import { SKILLS, checkSkillUnlockCondition } from "./data/skills"
@@ -107,24 +108,31 @@ function rowFor(templateId: string): BattleRow {
   return HEROES_BY_ID[templateId].range === "melee" ? "front" : "back"
 }
 
-function getAnchorIds(role: Role, trial: number): string[] {
-  // Build five non-candidate role pools and rotate both the selected role
-  // combination and the actual hero picked from each pool across trials.
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6D2B79F5) >>> 0
+    let value = state
+    value = Math.imul(value ^ (value >>> 15), value | 1)
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+    return ((value ^ (value >>> 14) >>> 0) >>> 0) / 4294967296
+  }
+}
+
+function getAnchorIds(role: Role, seed: number): string[] {
+  // Each run receives a fresh run seed. Shuffle complementary roles and pick
+  // heroes independently so a new run explores new team contexts.
+  const random = createSeededRandom(seed)
   const rolePools = [...new Set(HEROES.map((hero) => hero.role))]
     .filter((candidateRole) => candidateRole !== role)
     .map((candidateRole) => HEROES.filter((hero) => hero.role === candidateRole))
 
   assert.ok(rolePools.length >= 3, `Not enough complementary roles for ${role}`)
-  const selectedPoolIndices = [
-    trial % rolePools.length,
-    (trial + 1) % rolePools.length,
-    (trial + 3) % rolePools.length,
-  ]
-  return selectedPoolIndices.map((poolIndex) => {
-    const pool = rolePools[poolIndex]
-    const heroIndex = (Math.floor(trial / rolePools.length) + poolIndex * 3) % pool.length
-    return pool[heroIndex].id
-  })
+  for (let index = rolePools.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(random() * (index + 1))
+    ;[rolePools[index], rolePools[swapIndex]] = [rolePools[swapIndex], rolePools[index]]
+  }
+  return rolePools.slice(0, 3).map((pool) => pool[Math.floor(random() * pool.length)].id)
 }
 
 function simulateMirrorMatch(
@@ -223,8 +231,17 @@ test(
       draws: number
     }> = []
 
+    const configuredSeed = process.env.HERO_BALANCE_SEED
+    const runSeed = configuredSeed === undefined
+      ? randomBytes(4).readUInt32LE(0)
+      : Number(configuredSeed) >>> 0
+    assert.ok(Number.isFinite(runSeed), "HERO_BALANCE_SEED must be a valid number")
+    const runRandom = createSeededRandom(runSeed)
+
     let totalBattles = 0
     let totalDraws = 0
+
+    console.log(`\n=== UNIQUE HERO BALANCE RUN seed=${runSeed} ===`)
 
     for (const hero of HEROES) {
       // Compare rarity peers first so intentional Common-vs-Mythic stat scaling
@@ -287,9 +304,17 @@ test(
         let stageWins = 0
 
         for (let trial = 0; trial < TRIALS_PER_STAGE; trial++) {
-          const seed = 30_000 + stageIndex * 10_000 + trial * 97 + HEROES.indexOf(hero) * 131
-          const swapSides = trial % 2 === 1
-          const anchorIds = getAnchorIds(hero.role, trial)
+          const heroIndex = HEROES.indexOf(hero)
+          const seed = (runSeed ^ Math.imul(stageIndex + 1, 0x9E3779B1) ^
+            Math.imul(trial + 1, 0x85EBCA77) ^ Math.imul(heroIndex + 1, 0xC2B2AE3D)) >>> 0
+          // Keep first-mover advantage balanced while randomizing which trials
+          // receive each side assignment on every independent run.
+          const swapSides = (trial + Math.floor(runRandom() * 2)) % 2 === 1
+          const anchorIds = getAnchorIds(hero.role, seed ^ 0xA5A5A5A5)
+          for (let index = anchorIds.length - 1; index > 0; index--) {
+            const swapIndex = Math.floor(runRandom() * (index + 1))
+            ;[anchorIds[index], anchorIds[swapIndex]] = [anchorIds[swapIndex], anchorIds[index]]
+          }
           assert.equal(anchorIds.length, 3, `Expected three complementary anchors for ${hero.role}`)
           assert.equal(new Set(anchorIds).size, 3, `Anchor heroes must be unique for ${hero.id}`)
           assert.equal(
@@ -300,7 +325,7 @@ test(
           assert.ok(anchorIds.every((id) => HEROES_BY_ID[id].role !== hero.role))
           const result = simulateMirrorMatch(
             hero.id,
-            referencePool[trial % referencePool.length].id,
+            referencePool[Math.floor(createSeededRandom(seed ^ 0x3C6EF372)() * referencePool.length)].id,
             anchorIds,
             stage.level,
             seed,
@@ -340,7 +365,7 @@ test(
 
     const sorted = [...results].sort((a, b) => a.winPct - b.winPct)
     console.log(`\n=== HERO RARITY-AWARE ROLE SCAN (${totalBattles} battles, 96 per hero) ===`)
-    console.log(`Reference rotates across same role+range+rarity peers first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Legal skill-point profiles: Early Lv10 [3,1,1]/0 wins; Mid Lv35 [4,3,2]/30 wins; Late Lv65 [5,5,3]/80 wins. Bonus skills start at Lv1.`)
+    console.log(`Run seed: ${runSeed}. Each run randomizes complementary role pools, anchor heroes/order, peer references, side assignment, and battle RNG. Reference peers are still selected from same role+range+rarity first. Stages use real bonus-skill unlock checks, 3 equipped slots, and side-swapped trials. Legal skill-point profiles: Early Lv10 [3,1,1]/0 wins; Mid Lv35 [4,3,2]/30 wins; Late Lv65 [5,5,3]/80 wins. Bonus skills start at Lv1.`)
     for (const row of sorted) {
       console.log(
         `${row.id.padEnd(22)} ${row.role.padEnd(9)} ${row.rarity.padEnd(12)} ${row.winPct.toFixed(1).padStart(5)}% (E:${row.early.toFixed(0)} M:${row.mid.toFixed(0)} L:${row.late.toFixed(0)}) refs=${row.referenceIds.join(",")} [${row.referenceMatch}${row.rarityComparable ? "; scored" : "; cross-rarity only, informational"}] avgR=${row.averageRounds.toFixed(1)} draws=${row.draws}`,
