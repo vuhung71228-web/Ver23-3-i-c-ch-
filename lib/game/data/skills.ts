@@ -998,9 +998,10 @@ export const SKILLS: Record<string, Skill> = {
   droneSalvo: {
     id: "droneSalvo",
     name: "✦ Bầy Drone Tử Thần",
-    description: "Vex triển khai 6 drone tự động — tấn công ngẫu nhiên 6 lần (50% ATK/lần), mỗi đòn có 40% áp Stun 1 lượt. Sau khi tất cả drone khai hỏa, bản thân tích năng lượng +20.",
+    description: "Vex triển khai 6 drone tự động — mỗi drone chọn ngẫu nhiên 1 mục tiêu và gây sát thương. Sau loạt bắn, toàn bộ địch giảm 20% SPD trong 2 lượt.",
     cooldown: 6,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 1.05, stat: "atk", type: "true", hits: 6 } },
@@ -1096,9 +1097,10 @@ export const SKILLS: Record<string, Skill> = {
   rainDeath: {
     id: "rainDeath",
     name: "✦ Vũ Kiếm Đoạt Mệnh",
-    description: "Kazumi nhân bản 5 lần trong chớp mắt — mỗi phân thân chọn 1 mục tiêu ngẫu nhiên đánh 90% ATK (5 đòn độc lập, mỗi đòn tính crit riêng). Toàn bộ đòn trong kỹ năng này +20% crit chance.",
+    description: "Kazumi nhân bản 5 lần trong chớp mắt — mỗi phân thân chọn 1 mục tiêu ngẫu nhiên đánh độc lập. Sau đó toàn bộ địch trúng kỹ năng chịu hiệu ứng Chảy Máu 3 lượt.",
     cooldown: 6,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 3.15, stat: "atk", type: "physical", hits: 5 } },
@@ -1132,6 +1134,7 @@ export const SKILLS: Record<string, Skill> = {
     description: "Orin chém theo đường vô hạn — đánh 3 đòn vào 3 địch khác nhau (200% ATK/đòn). Sau kỹ năng, với mỗi kẻ địch bị hạ trong trận đấu này, ATK Orin tăng 5% (tối đa 30%). Không thể bị chặn hay né.",
     cooldown: 6,
     targeting: "all-enemies",
+    randomTargeting: "unique",
     ultimate: true,
     effects: [
       { damage: { scale: 4.25, stat: "atk", type: "true", hits: 3 } },
@@ -1148,6 +1151,7 @@ export const SKILLS: Record<string, Skill> = {
     description: "Xara dịch chuyển tức thời 4 lần — mỗi lần teleport đến địch ngẫu nhiên và chém 110% ATK (4 đòn, tính crit độc lập). Sau combo, mỗi đòn chí mạng trong kỹ năng này trả lại 5 năng lượng.",
     cooldown: 5,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 3.85, stat: "atk", type: "physical", hits: 4 } },
@@ -1330,9 +1334,10 @@ export const SKILLS: Record<string, Skill> = {
   stormKing: {
     id: "stormKing",
     name: "✦ Vương Bão Sấm Sét",
-    description: "Raijin thăng thiên vương bão — gọi sấm sét đánh 5 lần liên tiếp vào 5 địch khác nhau (180% ATK+MAG/lần), mỗi đòn áp Stun 1 lượt. Bản thân +50% SPD và miễn mọi hiệu ứng chậm trong 3 lượt.",
+    description: "Raijin thăng thiên vương bão — gọi sấm sét đánh 5 địch khác nhau, mỗi địch chỉ trúng 1 đòn. Toàn bộ địch bị choáng 1 lượt; bản thân +50% SPD trong 3 lượt.",
     cooldown: 7,
     targeting: "all-enemies",
+    randomTargeting: "unique",
     ultimate: true,
     effects: [
       { damage: { scale: 6.3, stat: "atk", type: "magic", hits: 5 } },
@@ -1401,6 +1406,7 @@ export const SKILLS: Record<string, Skill> = {
     description: "Mirage dùng gió tạo nghìn phân thân — nhân bản 8 lần tấn công 8 địch ngẫu nhiên (130% ATK chân thực/phân thân, mỗi lần tính crit riêng). EVA Mirage đạt 100% trong lượt này. Mỗi đòn né được phản đòn 120% ATK.",
     cooldown: 7,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 2.5, stat: "atk", type: "true", hits: 8 } },
@@ -2544,6 +2550,7 @@ Object.assign(SKILLS, {
     description: "Bắn 8 tên sao — mỗi tên 45% ATK ngẫu nhiên lên địch bất kỳ. Mỗi crit tăng SPD bản thân 5% (lượt này).",
     cooldown: 5,
     targeting: "all-enemies" as const,
+    randomTargeting: "random",
     effects: [{ damage: { scale: 1.57, stat: "atk" as const, type: "physical" as const, hits: 8 } }],
     tier: 2 as const,
   },
@@ -2765,6 +2772,7 @@ Object.assign(SKILLS, {
     description: "Tối thượng — Múa kiếm 5 đòn x60% ATK vào địch ngẫu nhiên. Mỗi đòn crit có 40% đánh thêm đòn phụ 35% ATK.",
     cooldown: 5,
     targeting: "all-enemies" as const,
+    randomTargeting: "random",
     ultimate: true as const,
     effects: [
       { damage: { scale: 2.1, stat: "atk" as const, type: "physical" as const, hits: 5 } },
@@ -2990,9 +2998,10 @@ Object.assign(SKILLS, {
   broadsideCannon: {
     id: "broadsideCannon",
     name: "Pháo Mạn Tàu",
-    description: "Bắn pháo từ sườn tàu — 95% ATK ×3 địch ngẫu nhiên, mỗi đạn giảm -12% DEF (2 lượt) và 25% Stun 1 lượt.",
+    description: "Bắn 3 viên pháo, mỗi viên chọn ngẫu nhiên 1 địch. Sau loạt bắn, toàn bộ địch bị giảm 12% DEF trong 2 lượt.",
     cooldown: 4,
     targeting: "all-enemies" as const,
+    randomTargeting: "random",
     effects: [
       { damage: { scale: 3.32, stat: "atk" as const, type: "physical" as const, hits: 3 } },
       { status: { kind: "defDown" as const, value: 12, turns: 2, name: "Giáp Bể Pháo" } },
@@ -3197,9 +3206,10 @@ Object.assign(SKILLS, {
   grapeShot: {
     id: "grapeShot",
     name: "Đạn Chùm Nổ",
-    description: "Bắn 4 loạt đạn ria x67% ATK vật lý (50% khi chỉ có 1 địch) lên địch ngẫu nhiên, áp Cháy 2 lượt (địch đã Cháy nhận thêm 20% sát thương).",
+    description: "Bắn 4 loạt đạn ria, mỗi loạt chọn ngẫu nhiên 1 địch. Sau loạt bắn, toàn bộ địch bị Cháy 2 lượt.",
     cooldown: 4,
     targeting: "all-enemies" as const,
+    randomTargeting: "random",
     effects: [
       { damage: { scale: 2.35, stat: "atk" as const, type: "physical" as const, hits: 4 } },
       { status: { kind: "burn" as const, value: 35, turns: 2, name: "Cháy Đạn Chùm" } },
