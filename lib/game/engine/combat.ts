@@ -40,6 +40,7 @@ import {
   handleUnitDeathForLocks,
   initializeTargetPins,
   pickSkillRuleTarget,
+  selectRandomSkillHitTargets,
   syncTargetLocks,
   tryAssassinBacklineLeap,
 } from "@/lib/game/engine/targeting"
@@ -5124,8 +5125,18 @@ export function performSkill(
         const adapted = resolveAdaptiveDamageSpec(ef.damage)
         const dmgSpec = { ...adapted, scale: adapted.scale * scaleMult }
         const hits = ef.damage.hits || 1
+        const randomHitTargets = skill.randomTargeting
+          ? selectRandomSkillHitTargets(
+              targets.filter((target) => target.hp > 0),
+              hits,
+              skill.randomTargeting,
+            )
+          : null
         for (let i = 0; i < hits; i++) {
-          for (const t of targets) {
+          const targetsForHit = randomHitTargets
+            ? (randomHitTargets[i] ? [randomHitTargets[i]] : [])
+            : targets
+          for (const t of targetsForHit) {
             if (t.hp <= 0) continue
             const { dmg: skillDmg } = rollDamage(
               caster,

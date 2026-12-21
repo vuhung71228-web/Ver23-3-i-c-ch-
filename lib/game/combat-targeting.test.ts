@@ -11,6 +11,7 @@ import {
   performSkill,
   pickSkillRuleTarget,
   resolveCombatTarget,
+  selectRandomSkillHitTargets,
   syncUnitDeaths,
 } from "./engine/combat"
 import {
@@ -457,3 +458,27 @@ test("Adaptive hybrid skill maelstromBomb scales with MAG on Voss and ATK on Dar
   assert.ok(Math.abs(vossDmg - darDmg) / Math.max(vossDmg, darDmg) < 0.15, `Adaptive scaling should match across MAG/ATK (voss=${vossDmg}, darios=${darDmg})`)
 })
 
+
+
+test("random multi-hit targeting selects one target per hit with replacement", () => {
+  const targets = ["a", "b", "c"]
+  const rolls = [0.8, 0.1, 0.5, 0.8, 0.1]
+  let index = 0
+  const selected = selectRandomSkillHitTargets(targets, 5, "random", () => rolls[index++])
+  assert.deepEqual(selected, ["c", "a", "b", "c", "a"])
+})
+
+test("unique multi-hit targeting never repeats a target", () => {
+  const targets = ["a", "b", "c", "d"]
+  const rolls = [0.8, 0.1, 0.5]
+  let index = 0
+  const selected = selectRandomSkillHitTargets(targets, 3, "unique", () => rolls[index++])
+  assert.equal(selected.length, 3)
+  assert.equal(new Set(selected).size, 3)
+  assert.deepEqual(selected, ["d", "a", "c"])
+})
+
+test("unique multi-hit targeting caps hits to the number of available targets", () => {
+  const selected = selectRandomSkillHitTargets(["only"], 5, "unique", () => 0)
+  assert.deepEqual(selected, ["only"])
+})

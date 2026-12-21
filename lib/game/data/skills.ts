@@ -789,6 +789,7 @@ export const SKILLS: Record<string, Skill> = {
     description: "5 đạn bão tố — mỗi đạn 65% ATK ngẫu nhiên lên địch bất kỳ.",
     cooldown: 4,
     targeting: "all-enemies",
+    randomTargeting: "random",
     adaptive: true,
     effects: [{ damage: { scale: 2.27, stat: "atk", type: "physical", hits: 5 } }],
     tier: 2,
@@ -1278,9 +1279,10 @@ export const SKILLS: Record<string, Skill> = {
   hurricaneBarrage: {
     id: "hurricaneBarrage",
     name: "✦ Xạ Kích Cuồng Phong",
-    description: "Zephyr bắn trong trạng thái bão — 8 phát đạn ngẫu nhiên (60% ATK/phát), mỗi phát có 50% giảm SPD mục tiêu 20% (2 lượt). SPD Zephyr tăng 5% cho mỗi phát trúng, tồn tại đến cuối trận.",
+    description: "Zephyr bắn 8 phát đạn ngẫu nhiên (60% ATK/phát). Sau loạt bắn, toàn bộ kẻ địch bị giảm 20% SPD trong 2 lượt.",
     cooldown: 6,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 2.1, stat: "atk", type: "physical", hits: 8 } },
@@ -1515,9 +1517,10 @@ export const SKILLS: Record<string, Skill> = {
   stormSong: {
     id: "stormSong",
     name: "✦ Bài Ca Phong Bão",
-    description: "Tempestrix cất giọng hát gọi bão — mọi kẻ địch bị Stun 1 lượt đầu khi tiếng hát vang lên, sau đó sét đánh 3 lần vào 3 địch ngẫu nhiên (220% MAG/lần). Đồng đội Storm/Elemental nhận +40% SPD trong 3 lượt.",
+    description: "Tempestrix cất giọng hát gọi bão — mọi kẻ địch bị Stun 1 lượt, sau đó sét đánh 3 địch khác nhau (220% MAG/mục tiêu). Toàn đội nhận +40% SPD trong 3 lượt.",
     cooldown: 7,
     targeting: "all-enemies",
+    randomTargeting: "unique",
     ultimate: true,
     effects: [
       { damage: { scale: 7.7, stat: "mag", type: "magic", hits: 3 } },

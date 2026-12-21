@@ -136,6 +136,8 @@ export type Skill = {
   cooldown: number // turns
   cost?: number // explicit energy cost; defaults to 100 for Ultimates and 0 otherwise
   targeting: SkillTargeting
+  // Each damage hit selects one enemy instead of hitting every enemy in an AoE.
+  randomTargeting?: "random" | "unique"
   targetRule?: "lowestHp" | "highestThreat" | "buffed" | "backline"
   effects: SkillEffect[]
   ultimate?: boolean

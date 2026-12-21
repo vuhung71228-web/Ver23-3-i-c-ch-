@@ -16,6 +16,31 @@ export function isLivingCombatant(u: BattleUnit | undefined): u is BattleUnit {
   return Boolean(u && u.hp > 0)
 }
 
+export function selectRandomSkillHitTargets<T>(
+  targets: readonly T[],
+  hits: number,
+  mode: "random" | "unique",
+  random: () => number = Math.random,
+): T[] {
+  const available = [...targets]
+  const count = Math.max(0, Math.floor(hits))
+  if (available.length === 0 || count === 0) return []
+
+  const rollIndex = (length: number) =>
+    Math.min(length - 1, Math.max(0, Math.floor(random() * length)))
+
+  if (mode === "unique") {
+    const selected: T[] = []
+    const limit = Math.min(count, available.length)
+    for (let i = 0; i < limit; i++) {
+      selected.push(available.splice(rollIndex(available.length), 1)[0])
+    }
+    return selected
+  }
+
+  return Array.from({ length: count }, () => available[rollIndex(available.length)])
+}
+
 function sortRowUnits(units: BattleUnit[]): BattleUnit[] {
   return [...units].sort((a, b) => {
     const sa = typeof a.slotIndex === "number" ? a.slotIndex : 0
