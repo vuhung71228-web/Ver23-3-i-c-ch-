@@ -113,7 +113,7 @@ export type SkillEffect = {
   // Healing
   heal?: { scale: number; stat: "atk" | "mag" | "hp" }
   // Apply status to target (or self)
-  status?: Omit<StatusEffect, "id"> & { target?: SkillTargeting }
+  status?: Omit<StatusEffect, "id"> & { target?: SkillTargeting | "hit-enemies" }
   // Apply partial anti-heal (__anti_heal_pct) to target
   antiHeal?: { pct: number; turns: number }
   // Energy gain (for fun)

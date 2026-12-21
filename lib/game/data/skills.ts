@@ -1073,7 +1073,7 @@ export const SKILLS: Record<string, Skill> = {
     ultimate: true,
     effects: [
       { damage: { scale: 2.8, stat: "mag", type: "magic", hits: 3 } },
-      { status: { kind: "poison", value: 50, turns: 3, name: "Hồn Ma Độc" } },
+      { status: { kind: "poison", value: 50, turns: 3, name: "Hồn Ma Độc", target: "hit-enemies" } },
     ],
     tier: 3,
     special: true,
@@ -1106,7 +1106,7 @@ export const SKILLS: Record<string, Skill> = {
     ultimate: true,
     effects: [
       { damage: { scale: 3.15, stat: "atk", type: "physical", hits: 5 } },
-      { status: { kind: "bleed", value: 45, turns: 3, name: "Mưa Kiếm" } },
+      { status: { kind: "bleed", value: 45, turns: 3, name: "Mưa Kiếm", target: "hit-enemies" } },
     ],
     tier: 3,
     special: true,

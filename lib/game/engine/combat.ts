@@ -5121,6 +5121,7 @@ export function performSkill(
 
   // ── Standard Skill Effects ──────────────────────────────────────
   if (!specialHandled) {
+    const skillHitTargetUids = new Set<string>()
     for (const ef of skill.effects) {
       if (ef.damage) {
         const adapted = resolveAdaptiveDamageSpec(ef.damage)
@@ -5147,6 +5148,7 @@ export function performSkill(
               state,
               { isAoe: skill.targeting === "all-enemies" && !skill.randomTargeting },
             )
+            if (skillDmg > 0) skillHitTargetUids.add(t.uid)
             applyOnHitProcs(caster, t, state.log)
             if (skillDmg > 0) {
               applyCounterstrike(caster, t, skillDmg, adapted.type, state.log)
@@ -5203,6 +5205,8 @@ export function performSkill(
             ? allies
             : apply === "all-enemies"
             ? enemies
+            : apply === "hit-enemies"
+            ? enemies.filter((enemy) => skillHitTargetUids.has(enemy.uid) && enemy.hp > 0)
             : targets
         for (const t of statusTargets) {
           applyStatus(t, ef.status, state.log, caster.uid)
