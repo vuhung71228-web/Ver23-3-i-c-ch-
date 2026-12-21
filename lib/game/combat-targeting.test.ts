@@ -11,7 +11,6 @@ import {
   performSkill,
   pickSkillRuleTarget,
   resolveCombatTarget,
-  selectRandomSkillHitTargets,
   syncUnitDeaths,
 } from "./engine/combat"
 import {
@@ -20,6 +19,7 @@ import {
   getLockedTarget,
   getLockedTargetUid,
   initializeTargetPins,
+  selectRandomSkillHitTargets,
   syncTargetLocks,
 } from "./engine/targeting"
 import type { BattleUnit, CombatState, Stats } from "./types"
