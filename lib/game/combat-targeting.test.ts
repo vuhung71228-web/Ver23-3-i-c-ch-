@@ -460,6 +460,32 @@ test("Adaptive hybrid skill maelstromBomb scales with MAG on Voss and ATK on Dar
 
 
 
+test("on-hit status only affects enemies actually hit by random-target skills", () => {
+  const caster = makeUnit({ uid: "caster", side: "player", row: "back", slotIndex: 0, templateId: "h_lyrra", energy: 100 })
+  const e1 = makeUnit({ uid: "e1", side: "enemy", row: "front", slotIndex: 0, templateId: "h_otto" })
+  const e2 = makeUnit({ uid: "e2", side: "enemy", row: "front", slotIndex: 1, templateId: "h_borin" })
+  const e3 = makeUnit({ uid: "e3", side: "enemy", row: "front", slotIndex: 2, templateId: "h_morgath" })
+  const state = makeState([caster, e1, e2, e3])
+  caster.skills[0] = {
+    id: "testRandomHitStatus",
+    name: "Test Random Hit",
+    description: "One random hit with an on-hit debuff",
+    cooldown: 0,
+    cost: 0,
+    targeting: "all-enemies",
+    randomTargeting: "random",
+    effects: [
+      { damage: { scale: 0.1, stat: "mag", type: "magic", hits: 1 } },
+      { status: { kind: "poison", value: 10, turns: 2, name: "On-hit poison", target: "hit-enemies" } },
+    ],
+  }
+
+  performSkill(state, caster, 0, null)
+
+  const poisoned = [e1, e2, e3].filter((enemy) => enemy.statuses.some((status) => status.name === "On-hit poison"))
+  assert.equal(poisoned.length, 1, "only the randomly selected enemy should receive the on-hit status")
+})
+
 test("random multi-hit targeting selects one target per hit with replacement", () => {
   const targets = ["a", "b", "c"]
   const rolls = [0.8, 0.1, 0.5, 0.8, 0.1]
