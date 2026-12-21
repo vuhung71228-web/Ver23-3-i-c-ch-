@@ -5145,7 +5145,7 @@ export function performSkill(
               dmgSpec,
               state.log,
               state,
-              { isAoe: skill.targeting === "all-enemies" },
+              { isAoe: skill.targeting === "all-enemies" && !skill.randomTargeting },
             )
             applyOnHitProcs(caster, t, state.log)
             if (skillDmg > 0) {
