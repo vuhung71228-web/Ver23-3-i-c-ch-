@@ -142,7 +142,7 @@ function simulateMirrorMatch(
   level: number,
   seed: number,
   swapSides: boolean,
-): { candidateWon: boolean; draw: boolean; rounds: number } {
+): { candidateWon: boolean; draw: boolean; rounds: number; diagnostic?: string } {
   const originalRandom = Math.random
   let stateSeed = (seed * 2654435761 + 1013904223) >>> 0
   Math.random = () => {
@@ -205,6 +205,24 @@ function simulateMirrorMatch(
       candidateWon,
       draw: combat.ended === null,
       rounds: combat.round,
+      diagnostic: combat.ended === null
+        ? JSON.stringify({
+            turns,
+            round: combat.round,
+            activeUnitIndex: combat.activeUnitIndex,
+            units: combat.units.map((unit) => ({
+              id: unit.templateId,
+              name: unit.name,
+              side: unit.side,
+              hp: unit.hp,
+              hpMax: unit.hpMax,
+              energy: unit.energy,
+              statuses: unit.statuses.map((status) => ({ type: status.type, turns: status.turns, stacks: status.stacks })),
+              damageDealtTotal: unit.damageDealtTotal,
+            })),
+            recentLog: combat.log.slice(-12).map((entry) => entry.text),
+          })
+        : undefined,
     }
   } finally {
     Math.random = originalRandom
@@ -239,6 +257,7 @@ test(
 
     let totalBattles = 0
     let totalDraws = 0
+    const drawDiagnostics: Array<{ heroId: string; referenceId: string; stage: string; trial: number; seed: number; swapSides: boolean; diagnostic?: string }> = []
 
     console.log(`\n=== UNIQUE HERO BALANCE RUN seed=${runSeed} ===`)
 
@@ -341,6 +360,15 @@ test(
           if (result.draw) {
             draws++
             totalDraws++
+            drawDiagnostics.push({
+              heroId: hero.id,
+              referenceId: referencePool[Math.floor(createSeededRandom(seed ^ 0x3C6EF372)() * referencePool.length)].id,
+              stage: stage.label,
+              trial,
+              seed,
+              swapSides,
+              diagnostic: result.diagnostic,
+            })
           }
           totalRounds += result.rounds
           totalBattles++
@@ -382,6 +410,10 @@ test(
     console.log(`Potential role-relative outliers among rarity-comparable heroes (screening threshold <35% or >65%): ${outliers.length}`)
     for (const row of outliers) console.log(`  ${row.id}: ${row.winPct.toFixed(1)}%`)
     console.log(`Total battle draws: ${totalDraws}`)
+    if (drawDiagnostics.length > 0) {
+      console.log("Draw diagnostics (turn-cap snapshots):")
+      for (const draw of drawDiagnostics) console.log(JSON.stringify(draw))
+    }
 
     assert.equal(results.length, 68, "Expected the complete 68-hero roster")
     assert.equal(totalBattles, 68 * STAGES.length * TRIALS_PER_STAGE)
