@@ -232,10 +232,9 @@ test(
     }> = []
 
     const configuredSeed = process.env.HERO_BALANCE_SEED
-    const runSeed = configuredSeed === undefined
-      ? randomBytes(4).readUInt32LE(0)
-      : Number(configuredSeed) >>> 0
-    assert.ok(Number.isFinite(runSeed), "HERO_BALANCE_SEED must be a valid number")
+    const parsedSeed = configuredSeed === undefined ? undefined : Number(configuredSeed)
+    assert.ok(parsedSeed === undefined || Number.isSafeInteger(parsedSeed), "HERO_BALANCE_SEED must be a valid integer")
+    const runSeed = parsedSeed === undefined ? randomBytes(4).readUInt32LE(0) : parsedSeed >>> 0
     const runRandom = createSeededRandom(runSeed)
 
     let totalBattles = 0
@@ -302,14 +301,18 @@ test(
       for (let stageIndex = 0; stageIndex < STAGES.length; stageIndex++) {
         const stage = STAGES[stageIndex]
         let stageWins = 0
+        const sideAssignments = Array.from({ length: TRIALS_PER_STAGE }, (_, index) => index % 2 === 1)
+        for (let index = sideAssignments.length - 1; index > 0; index--) {
+          const swapIndex = Math.floor(runRandom() * (index + 1))
+          ;[sideAssignments[index], sideAssignments[swapIndex]] = [sideAssignments[swapIndex], sideAssignments[index]]
+        }
 
         for (let trial = 0; trial < TRIALS_PER_STAGE; trial++) {
           const heroIndex = HEROES.indexOf(hero)
           const seed = (runSeed ^ Math.imul(stageIndex + 1, 0x9E3779B1) ^
             Math.imul(trial + 1, 0x85EBCA77) ^ Math.imul(heroIndex + 1, 0xC2B2AE3D)) >>> 0
-          // Keep first-mover advantage balanced while randomizing which trials
-          // receive each side assignment on every independent run.
-          const swapSides = (trial + Math.floor(runRandom() * 2)) % 2 === 1
+          // Keep exactly 16 trials on each side while randomizing their order.
+          const swapSides = sideAssignments[trial]
           const anchorIds = getAnchorIds(hero.role, seed ^ 0xA5A5A5A5)
           for (let index = anchorIds.length - 1; index > 0; index--) {
             const swapIndex = Math.floor(runRandom() * (index + 1))
