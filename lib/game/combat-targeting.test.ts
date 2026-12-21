@@ -482,3 +482,28 @@ test("unique multi-hit targeting caps hits to the number of available targets", 
   const selected = selectRandomSkillHitTargets(["only"], 5, "unique", () => 0)
   assert.deepEqual(selected, ["only"])
 })
+
+test("random multi-hit hero skills declare random or unique targeting explicitly", () => {
+  const expected: Record<string, "random" | "unique"> = {
+    droneSalvo: "random",
+    infiniteBlade: "unique",
+    demonFlicker: "random",
+    stormKing: "unique",
+    phantomTempest: "random",
+    stormBarrage: "random",
+    stormSong: "unique",
+    hurricaneBarrage: "random",
+    starRain: "random",
+    drunkenBrawl: "random",
+    broadsideCannon: "random",
+    grapeShot: "random",
+  }
+
+  for (const [skillId, mode] of Object.entries(expected)) {
+    assert.equal(
+      SKILLS[skillId]?.randomTargeting,
+      mode,
+      `${skillId} must use ${mode} hit targeting`,
+    )
+  }
+})
