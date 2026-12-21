@@ -1495,8 +1495,11 @@ export const SKILLS: Record<string, Skill> = {
     targetRule: "highestThreat",
     ultimate: true,
     effects: [
+      // atkDown also reduces the target's magic output in the shared damage formula.
       { status: { kind: "atkDown", value: 50, turns: 3, name: "Mã Ăn Cắp" } },
       { status: { kind: "atkUp", value: 50, turns: 3, name: "Tải Lên", target: "all-allies" } },
+      // Mirror the stolen offensive power for allied magic damage as well.
+      { status: { kind: "__tracker" as const, value: 50, turns: 3, name: "__mag_up", target: "all-allies" } },
       { cooldownReductionAll: 1 },
     ],
     tier: 3,
@@ -2523,11 +2526,12 @@ Object.assign(SKILLS, {
   undeadArmy: {
     id: "undeadArmy",
     name: "Đội Quân Tử Thi",
-    description: "Triệu xác chết đồng đội đã ngã — mỗi đồng minh chết tăng 20% MAG và hút thêm 5% sinh lực cho Velka trong trận này.",
+    description: "Velka triệu hồi đội quân tử thi, tăng 20% MAG trong 4 lượt.",
     cooldown: 4,
     targeting: "self" as const,
     effects: [
-      { status: { kind: "atkUp" as const, value: 20, turns: 4, name: "Quân Đội Tử Thi" } },
+      // Internal MAG tracker is consumed by the shared magic-damage formula.
+      { status: { kind: "__tracker" as const, value: 20, turns: 4, name: "__mag_up" } },
     ],
     tier: 2 as const,
   },
