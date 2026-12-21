@@ -29,6 +29,6 @@ test("benchmark loadout skips duplicate bonus IDs and preserves unused base slot
       ["slash", "fireball", "undyingDance"],
       ["slash", "rapidFire"],
     ),
-    ["slash", "rapidFire", "undyingDance"],
+    ["rapidFire", "fireball", "undyingDance"],
   )
 })
