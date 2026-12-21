@@ -660,9 +660,10 @@ export const SKILLS: Record<string, Skill> = {
   mirrorRealm: {
     id: "mirrorRealm",
     name: "✦ Lãnh Địa Gương Vỡ",
-    description: "Tối thượng — tạo 3 phân thân ảo trong 2 lượt, mỗi phân thân đánh 80% MAG vào kẻ địch ngẫu nhiên mỗi lượt (tổng 6 đòn).",
+    description: "Tạo 3 phân thân ảo — mỗi phân thân đánh 1 địch ngẫu nhiên. Sau đó toàn bộ địch bị giảm 20% DEF trong 2 lượt.",
     cooldown: 6,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 2.8, stat: "mag", type: "magic", hits: 3 } },
@@ -1065,9 +1066,10 @@ export const SKILLS: Record<string, Skill> = {
   undyingDance: {
     id: "undyingDance",
     name: "✦ Vũ Điệu Bất Tử",
-    description: "Velka nhảy múa giữa cái chết — triệu hồi 3 bóng ma (mỗi bóng hút hồn 80% MAG vào địch ngẫu nhiên, 3 lượt). Mỗi địch chết trong thời gian này hồi Velka 15% HP và tăng MAG +10% (tối đa 3 lần).",
+    description: "Velka tung 3 đòn hút hồn vào các địch ngẫu nhiên và khiến toàn bộ địch trúng kỹ năng chịu Độc trong 3 lượt.",
     cooldown: 7,
     targeting: "all-enemies",
+    randomTargeting: "random",
     ultimate: true,
     effects: [
       { damage: { scale: 2.8, stat: "mag", type: "magic", hits: 3 } },
