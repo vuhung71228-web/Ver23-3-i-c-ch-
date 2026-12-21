@@ -111,7 +111,7 @@ jobs:
         run: bun run test:blessings-balance
   hero-balance-scan:
     name: Full roster multi-scenario role-relative scan (6,528 battles)
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ai/hero-balance-scan' || github.ref == 'refs/heads/ai/rarity-aware-balance-v3' || github.ref == 'refs/heads/ai/hero-balance-multiscenario-v4'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

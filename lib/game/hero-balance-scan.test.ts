@@ -3,7 +3,8 @@ import assert from "node:assert/strict"
 import { randomBytes } from "node:crypto"
 
 import { HEROES, HEROES_BY_ID } from "./data/heroes"
-import { SKILLS, checkSkillUnlockCondition } from "./data/skills"
+import { checkSkillUnlockCondition } from "./data/skills"
+import { buildBenchmarkSkillLoadout } from "./hero-balance-loadout"
 import {
   aiChooseAction,
   advanceCombatTurn,
@@ -47,20 +48,12 @@ function makeOwnedHero(
   )
   owned.unlockedSkills = unlockedBonus.map((bonus) => bonus.skillId)
 
-  // The game has three equipped slots. Model one deterministic legal loadout:
-  // keep the base skill in each slot unless an unlocked bonus skill has the
-  // same ultimate/non-ultimate type, in which case use the first unlocked bonus.
-  const loadout = [...template.skills] as [string, string, string]
-  for (const bonus of unlockedBonus) {
-    const bonusIsUltimate = Boolean(SKILLS[bonus.skillId]?.ultimate)
-    const slot = bonusIsUltimate ? 2 : loadout.findIndex((id, index) =>
-      index !== 2 && !SKILLS[id]?.ultimate,
-    )
-    if (slot >= 0 && slot <= 2 && (bonusIsUltimate ? slot === 2 : slot !== 2)) {
-      loadout[slot] = bonus.skillId
-    }
-  }
-  owned.equippedSkillIds = loadout
+  // Build a deterministic legal loadout without allowing later bonuses to
+  // overwrite an earlier bonus in the same slot.
+  owned.equippedSkillIds = buildBenchmarkSkillLoadout(
+    template.skills,
+    unlockedBonus.map((bonus) => bonus.skillId),
+  )
   // Bonus skills start at level 1; they require additional skill points to upgrade.
   owned.bonusSkillLevels = Object.fromEntries(unlockedBonus.map((bonus) => [bonus.skillId, 1]))
   return owned
