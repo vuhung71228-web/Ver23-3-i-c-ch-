@@ -535,3 +535,32 @@ test("random multi-hit hero skills declare random or unique targeting explicitly
     )
   }
 })
+
+test("Velka's Undead Army buffs MAG rather than the irrelevant ATK stat", () => {
+  const velka = makeUnit({ uid: "velka", side: "player", row: "back", slotIndex: 0, templateId: "h_velka", mag: 700 })
+  velka.skills = [SKILLS.undeadArmy, SKILLS.fireball, SKILLS.undyingDance]
+  velka.energy = 100
+  const enemy = makeUnit({ uid: "enemy", side: "enemy", row: "front", slotIndex: 0, templateId: "h_otto" })
+  const state = makeState([velka, enemy])
+
+  performSkill(state, velka, 0, null)
+
+  assert.ok(velka.statuses.some((status) => status.name === "__mag_up" && status.value === 20 && status.turns === 4))
+  assert.ok(!velka.statuses.some((status) => status.kind === "atkUp" && status.name === "Quân Đội Tử Thi"))
+})
+
+test("Ghostcode's Ma Ma Xâm Nhập transfers both ATK and MAG power to allies", () => {
+  const ghostcode = makeUnit({ uid: "ghostcode", side: "player", row: "back", slotIndex: 0, templateId: "h_ghostcode" })
+  const ally = makeUnit({ uid: "ally", side: "player", row: "front", slotIndex: 1, templateId: "h_otto" })
+  const enemy = makeUnit({ uid: "enemy", side: "enemy", row: "front", slotIndex: 0, templateId: "h_otto" })
+  ghostcode.energy = 100
+  const state = makeState([ghostcode, ally, enemy])
+
+  performSkill(state, ghostcode, 2, enemy.uid)
+
+  assert.ok(enemy.statuses.some((status) => status.kind === "atkDown" && status.value === 50))
+  for (const recipient of [ghostcode, ally]) {
+    assert.ok(recipient.statuses.some((status) => status.kind === "atkUp" && status.value === 50))
+    assert.ok(recipient.statuses.some((status) => status.name === "__mag_up" && status.value === 50))
+  }
+})
